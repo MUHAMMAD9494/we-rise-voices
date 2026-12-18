@@ -1,0 +1,572 @@
+"use client";
+
+import React, { useState } from "react";
+import { Check, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import type { SiteSettings, Stat, StatSource } from "@/lib/types";
+import { STAT_SOURCE_LABELS } from "@/lib/types";
+import type { ResolvedStat } from "@/lib/queries";
+import { ImageUploadField } from "./ImageUploadField";
+
+interface Props {
+  settings: SiteSettings;
+  stats: Stat[];
+  resolvedStats: ResolvedStat[];
+  sampleCount: number;
+  canWriteContent: boolean;
+  canWriteStats: boolean;
+  canManageSystem: boolean;
+  onRefresh: () => Promise<void>;
+}
+
+export function ContentAndStatsManager({
+  settings,
+  stats,
+  resolvedStats,
+  sampleCount,
+  canWriteContent,
+  canWriteStats,
+  canManageSystem,
+  onRefresh,
+}: Props) {
+  const [draft, setDraft] = useState<SiteSettings>(() => structuredClone(settings));
+  const [statDraft, setStatDraft] = useState<Stat[]>(() => structuredClone(stats));
+  const [savingStats, setSavingStats] = useState(false);
+  const [savingContent, setSavingContent] = useState(false);
+  const [systemBusy, setSystemBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const saveStats = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingStats(true);
+    setMsg(null);
+    setErr(null);
+    try {
+      const res = await fetch("/api/admin/stats", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(statDraft),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setErr(json.error || "Failed to save statistics.");
+        return;
+      }
+      await onRefresh();
+      setMsg("Impact statistics updated on the public homepage.");
+    } finally {
+      setSavingStats(false);
+    }
+  };
+
+  const saveContent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingContent(true);
+    setMsg(null);
+    setErr(null);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setErr(json.error || "Failed to save website content.");
+        return;
+      }
+      await onRefresh();
+      setMsg("Website content and configuration saved.");
+    } finally {
+      setSavingContent(false);
+    }
+  };
+
+  const runSystem = async (action: "clear_samples" | "restore_samples") => {
+    const okConfirm = window.confirm(
+      action === "clear_samples"
+        ? "Remove all clearly labelled demonstration sample records? Your own created records will remain untouched."
+        : "Restore demonstration sample records?"
+    );
+    if (!okConfirm) return;
+    setSystemBusy(true);
+    setMsg(null);
+    setErr(null);
+    try {
+      const res = await fetch("/api/admin/system", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      if (!res.ok) {
+        setErr("System action failed.");
+        return;
+      }
+      await onRefresh();
+      setMsg(
+        action === "clear_samples"
+          ? "All sample placeholder records have been removed."
+          : "Demonstration sample records restored."
+      );
+    } finally {
+      setSystemBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h2 className="font-display text-2xl font-extrabold text-cobalt-950">
+          Website Content, Statistics & Configuration
+        </h2>
+        <p className="text-xs text-cobalt-900/65">
+          Update homepage copy, impact counters, mission & vision, contact email addresses, social media links, and support details.
+        </p>
+      </div>
+
+      {msg && (
+        <div className="rounded-2xl bg-teal-50 border border-teal-200 px-4 py-3 text-xs font-bold text-teal-800 flex items-center gap-2">
+          <Check className="h-4 w-4 shrink-0" />
+          <span>{msg}</span>
+        </div>
+      )}
+      {err && (
+        <div className="rounded-2xl bg-rose-50 border border-coral-400/40 px-4 py-3 text-xs font-bold text-coral-600">
+          {err}
+        </div>
+      )}
+
+      {/* 1. Impact Statistics Manager */}
+      <form
+        onSubmit={saveStats}
+        className="rounded-2xl border border-cobalt-900/10 bg-white p-6 shadow-sm space-y-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cobalt-900/10 pb-3">
+          <div>
+            <h3 className="font-display text-lg font-extrabold text-cobalt-950">
+              Homepage Animated Impact Statistics
+            </h3>
+            <p className="text-xs text-cobalt-900/60">
+              Leave manual figures empty to show &ldquo;—&rdquo; until verified data is ready.
+            </p>
+          </div>
+          {canWriteStats && (
+            <button
+              type="submit"
+              disabled={savingStats}
+              className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{savingStats ? "Saving…" : "Save Statistics"}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {statDraft.map((st, idx) => {
+            const liveVal = resolvedStats.find((r) => r.id === st.id)?.value;
+            return (
+              <div key={st.id} className="rounded-2xl border border-cobalt-900/10 bg-canvas p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <input
+                    disabled={!canWriteStats}
+                    value={st.label}
+                    onChange={(e) => {
+                      const next = [...statDraft];
+                      next[idx] = { ...st, label: e.target.value };
+                      setStatDraft(next);
+                    }}
+                    className="font-display text-sm font-extrabold text-cobalt-950 bg-transparent border-b border-cobalt-900/15 focus:border-cobalt-600 focus:outline-none"
+                  />
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-cobalt-700">
+                    Live: {liveVal === null || liveVal === undefined ? "—" : `${liveVal}${st.suffix}`}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="col-span-2">
+                    <label className="block text-[10px] font-bold uppercase text-cobalt-800 mb-1">
+                      Data Source
+                    </label>
+                    <select
+                      disabled={!canWriteStats}
+                      value={st.source}
+                      onChange={(e) => {
+                        const next = [...statDraft];
+                        next[idx] = { ...st, source: e.target.value as StatSource };
+                        setStatDraft(next);
+                      }}
+                      className="w-full rounded-lg border border-cobalt-900/15 bg-white px-2.5 py-1.5 text-xs"
+                    >
+                      {Object.entries(STAT_SOURCE_LABELS).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-cobalt-800 mb-1">
+                      Suffix
+                    </label>
+                    <input
+                      disabled={!canWriteStats}
+                      value={st.suffix}
+                      onChange={(e) => {
+                        const next = [...statDraft];
+                        next[idx] = { ...st, suffix: e.target.value };
+                        setStatDraft(next);
+                      }}
+                      placeholder="+, /27"
+                      className="w-full rounded-lg border border-cobalt-900/15 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {st.source === "manual" && (
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-cobalt-800 mb-1">
+                      Verified Numeric Figure (blank = pending)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      disabled={!canWriteStats}
+                      value={st.value === null ? "" : st.value}
+                      onChange={(e) => {
+                        const next = [...statDraft];
+                        next[idx] = {
+                          ...st,
+                          value: e.target.value === "" ? null : Math.max(0, Number(e.target.value)),
+                        };
+                        setStatDraft(next);
+                      }}
+                      placeholder="Enter verified number"
+                      className="w-full rounded-lg border border-cobalt-900/15 bg-white px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                )}
+
+                <label className="flex items-center gap-2 text-xs font-semibold text-cobalt-900 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={!canWriteStats}
+                    checked={st.visible}
+                    onChange={(e) => {
+                      const next = [...statDraft];
+                      next[idx] = { ...st, visible: e.target.checked };
+                      setStatDraft(next);
+                    }}
+                  />
+                  Show on homepage
+                </label>
+              </div>
+            );
+          })}
+        </div>
+      </form>
+
+      {/* 2. Site Content, Mission/Vision, Contact & Support Editor */}
+      <form
+        onSubmit={saveContent}
+        className="rounded-2xl border border-cobalt-900/10 bg-white p-6 shadow-sm space-y-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cobalt-900/10 pb-3">
+          <h3 className="font-display text-lg font-extrabold text-cobalt-950">
+            Homepage, About, Contact & Support Content
+          </h3>
+          {canWriteContent && (
+            <button
+              type="submit"
+              disabled={savingContent}
+              className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{savingContent ? "Saving…" : "Save Website Content"}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Hero Section */}
+        <fieldset disabled={!canWriteContent} className="space-y-4">
+          <legend className="text-xs font-extrabold uppercase tracking-wider text-teal-700">
+            Homepage Hero Section
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Headline Start</label>
+              <input
+                value={draft.hero.headline}
+                onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, headline: e.target.value } })}
+                className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Headline Accent (Gold Italic)</label>
+              <input
+                value={draft.hero.headline_accent}
+                onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, headline_accent: e.target.value } })}
+                className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-sm"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-cobalt-900 mb-1">Hero Supporting Statement</label>
+            <textarea
+              rows={2}
+              value={draft.hero.description}
+              onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, description: e.target.value } })}
+              className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-sm"
+            />
+          </div>
+          <ImageUploadField
+            label="Hero Background Photograph"
+            folder="hero"
+            disabled={!canWriteContent}
+            value={draft.hero.background_image}
+            onChange={(background_image) => setDraft({ ...draft, hero: { ...draft.hero, background_image } })}
+          />
+          <div>
+            <label className="block text-xs font-bold text-cobalt-900 mb-1">
+              Optional Hero Background Video Embed URL (YouTube)
+            </label>
+            <input
+              type="url"
+              value={draft.hero.background_video_url}
+              onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, background_video_url: e.target.value } })}
+              placeholder="Leave blank to use Hero Background Photograph"
+              className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-sm"
+            />
+          </div>
+        </fieldset>
+
+        {/* Mission, Vision & Philosophy */}
+        <fieldset disabled={!canWriteContent} className="space-y-4 border-t border-cobalt-900/10 pt-5">
+          <legend className="text-xs font-extrabold uppercase tracking-wider text-teal-700">
+            Mission, Vision & Philosophy
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Our Mission</label>
+              <textarea
+                rows={3}
+                value={draft.mission}
+                onChange={(e) => setDraft({ ...draft, mission: e.target.value })}
+                className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Our Vision</label>
+              <textarea
+                rows={3}
+                value={draft.vision}
+                onChange={(e) => setDraft({ ...draft, vision: e.target.value })}
+                className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-xs"
+              />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Philosophy Headline</label>
+              <input
+                value={draft.philosophy.title}
+                onChange={(e) => setDraft({ ...draft, philosophy: { ...draft.philosophy, title: e.target.value } })}
+                className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-xs"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Philosophy Description</label>
+              <textarea
+                rows={2}
+                value={draft.philosophy.body}
+                onChange={(e) => setDraft({ ...draft, philosophy: { ...draft.philosophy, body: e.target.value } })}
+                className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-xs"
+              />
+            </div>
+          </div>
+        </fieldset>
+
+        {/* Contact Information & Official Emails */}
+        <fieldset disabled={!canWriteContent} className="space-y-4 border-t border-cobalt-900/10 pt-5">
+          <legend className="text-xs font-extrabold uppercase tracking-wider text-teal-700">
+            Official Contact Information & Social Links
+          </legend>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">General Enquiries Email</label>
+              <input
+                type="email"
+                value={draft.contact.general_email}
+                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, general_email: e.target.value } })}
+                placeholder="Verified email address"
+                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Partnership Enquiries Email</label>
+              <input
+                type="email"
+                value={draft.contact.partnership_email}
+                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, partnership_email: e.target.value } })}
+                placeholder="Verified email address"
+                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Media Enquiries Email</label>
+              <input
+                type="email"
+                value={draft.contact.media_email}
+                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, media_email: e.target.value } })}
+                placeholder="Verified email address"
+                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Location</label>
+              <input
+                value={draft.contact.location}
+                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, location: e.target.value } })}
+                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Official Phone (optional)</label>
+              <input
+                value={draft.contact.phone}
+                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, phone: e.target.value } })}
+                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Dynamic Social Media Links */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-cobalt-900">Social Media Links</label>
+              {canWriteContent && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      socials: [...draft.socials, { platform: "YouTube", url: "" }],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-full bg-cobalt-50 px-3 py-1 text-[11px] font-bold text-cobalt-700 cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" /> Add Channel
+                </button>
+              )}
+            </div>
+            {draft.socials.map((s, i) => (
+              <div key={i} className="flex gap-2">
+                <input
+                  value={s.platform}
+                  onChange={(e) => {
+                    const next = [...draft.socials];
+                    next[i] = { ...s, platform: e.target.value };
+                    setDraft({ ...draft, socials: next });
+                  }}
+                  placeholder="YouTube, Facebook, Instagram, TikTok, X"
+                  className="w-40 rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+                <input
+                  type="url"
+                  value={s.url}
+                  onChange={(e) => {
+                    const next = [...draft.socials];
+                    next[i] = { ...s, url: e.target.value };
+                    setDraft({ ...draft, socials: next });
+                  }}
+                  placeholder="https://..."
+                  className="flex-1 rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft({ ...draft, socials: draft.socials.filter((_, idx) => idx !== i) })
+                  }
+                  className="rounded-xl border border-rose-200 px-2.5 text-coral-600 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </fieldset>
+
+        {/* Financial Support Configuration */}
+        <fieldset disabled={!canWriteContent} className="space-y-3 border-t border-cobalt-900/10 pt-5">
+          <legend className="text-xs font-extrabold uppercase tracking-wider text-teal-700">
+            Support Page — Verified Financial Details (Disabled by Default)
+          </legend>
+          <label className="flex items-center gap-2 text-xs font-bold text-cobalt-950 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draft.support.financial_enabled}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  support: { ...draft.support, financial_enabled: e.target.checked },
+                })
+              }
+            />
+            Display verified institutional financial support instructions on /support
+          </label>
+          {draft.support.financial_enabled && (
+            <textarea
+              rows={3}
+              value={draft.support.financial_details}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  support: { ...draft.support, financial_details: e.target.value },
+                })
+              }
+              placeholder="Enter only officially verified institutional instructions…"
+              className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-xs"
+            />
+          )}
+        </fieldset>
+      </form>
+
+      {/* 3. Sample Placeholder Governance */}
+      {canManageSystem && (
+        <div className="rounded-2xl border border-amber-300/70 bg-amber-50/70 p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="font-display text-lg font-extrabold text-amber-950">
+              Demonstration Sample Records ({sampleCount} active)
+            </h3>
+            <p className="mt-1 text-xs text-amber-900/80">
+              Clear all sample placeholders in one click when launching with real verified advocates, media, programmes, and partners.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={systemBusy || sampleCount === 0}
+              onClick={() => runSystem("clear_samples")}
+              className="inline-flex items-center gap-1.5 rounded-full bg-amber-900 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-amber-800 disabled:opacity-40 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Clear All Samples</span>
+            </button>
+            <button
+              type="button"
+              disabled={systemBusy}
+              onClick={() => runSystem("restore_samples")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-900/25 bg-white px-4 py-2.5 text-xs font-bold text-amber-950 hover:bg-amber-100 cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Restore Samples</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,332 @@
+import "server-only";
+import { connection } from "next/server";
+import { readDb } from "./db/store";
+import type {
+  Advocate,
+  CoverageStatus,
+  Database,
+  ExecutiveDirectorProfile,
+  GeopoliticalZone,
+  Lga,
+  MediaItem,
+  Partner,
+  Programme,
+  PublicAdvocate,
+  SiteSettings,
+  Stat,
+} from "./types";
+
+/**
+ * PUBLIC DATA ACCESS POLICY
+ * Public pages may only read data through this module. It enforces:
+ *  - advocates are visible only when published, not under safeguarding restriction,
+ *    with recorded consent (and guardian consent for minors);
+ *  - private fields (consent records, notes, internal data) never leave the server;
+ *  - photos / languages / social links are shown only when approved;
+ *  - unpublished media, programmes and partners are hidden;
+ *  - partner logos only render with recorded permission.
+ */
+
+async function db(): Promise<Database> {
+  await connection(); // always render with live data
+  return readDb();
+}
+
+export function isAdvocatePublic(a: Advocate): boolean {
+  return (
+    a.is_published &&
+    !a.is_restricted &&
+    a.consent.consent_obtained &&
+    (!a.consent.is_minor || a.consent.guardian_consent)
+  );
+}
+
+export function publicationBlockers(a: Pick<Advocate, "consent" | "is_restricted">): string[] {
+  const out: string[] = [];
+  if (!a.consent.consent_obtained) out.push("Publication consent has not been recorded.");
+  if (a.consent.is_minor && !a.consent.guardian_consent)
+    out.push("Advocate is under 18 — parental/guardian consent is required.");
+  if (a.is_restricted) out.push("Profile is under a safeguarding restriction.");
+  return out;
+}
+
+function toPublic(a: Advocate, lgas: Lga[]): PublicAdvocate {
+  const stateId = a.state_id || "borno";
+  const matchedLga = stateId === "borno" ? lgas.find((l) => l.id === a.lga_id) : null;
+  return {
+    id: a.id,
+    slug: a.slug,
+    code: a.code,
+    full_name: a.full_name,
+    position: a.position,
+    leadership: a.leadership,
+    lga_id: a.lga_id,
+    lga_name: matchedLga?.name ?? (a.lga_id || a.state),
+    state_id: stateId,
+    state: a.state,
+    short_bio: a.short_bio,
+    biography: a.biography,
+    education_stage: a.education_stage,
+    interests: a.interests,
+    languages: a.show_languages ? a.languages : [],
+    photo_url: a.photo_public ? a.photo_url : null,
+    contributions: a.contributions,
+    socials: a.socials_approved ? a.socials : [],
+    status: a.status,
+    featured: a.featured,
+    joined_on: a.joined_on,
+    is_sample: a.is_sample,
+  };
+}
+
+const leadershipRank = { lead: 0, coordinator: 1, advocate: 2 } as const;
+
+function sortAdvocates(list: PublicAdvocate[]) {
+  return list.sort(
+    (a, b) =>
+      Number(b.featured) - Number(a.featured) ||
+      leadershipRank[a.leadership] - leadershipRank[b.leadership] ||
+      a.full_name.localeCompare(b.full_name)
+  );
+}
+
+export async function getSettings(): Promise<SiteSettings> {
+  return (await db()).settings;
+}
+
+export async function getExecutiveDirector(): Promise<ExecutiveDirectorProfile> {
+  return (await db()).executive_director;
+}
+
+export async function getPublicAdvocates(): Promise<PublicAdvocate[]> {
+  const d = await db();
+  return sortAdvocates(d.advocates.filter(isAdvocatePublic).map((a) => toPublic(a, d.lgas)));
+}
+
+export async function getPublicAdvocate(slug: string): Promise<PublicAdvocate | null> {
+  const d = await db();
+  const a = d.advocates.find((x) => x.slug === slug);
+  return a && isAdvocatePublic(a) ? toPublic(a, d.lgas) : null;
+}
+
+export interface LgaSummary {
+  id: string;
+  name: string;
+  official_name: string;
+  summary: string;
+  status: CoverageStatus;
+  count: number;
+  lead: Pick<PublicAdvocate, "slug" | "full_name" | "position" | "photo_url" | "is_sample"> | null;
+  advocates: Pick<PublicAdvocate, "slug" | "full_name" | "position" | "photo_url" | "leadership" | "is_sample">[];
+}
+
+export function computeLgaSummaries(d: Database): LgaSummary[] {
+  const pub = d.advocates.filter((a) => isAdvocatePublic(a) && (a.state_id || "borno") === "borno");
+  return d.lgas.map((l) => {
+    const list = sortAdvocates(pub.filter((a) => a.lga_id === l.id).map((a) => toPublic(a, d.lgas)));
+    const activeCount = list.filter((a) => a.status === "active").length;
+    const status: CoverageStatus =
+      l.coverage_override !== "auto" ? l.coverage_override : activeCount > 0 ? "active" : "not_covered";
+    const leadAdv = list.find((a) => a.id === l.lead_advocate_id) ?? null;
+    return {
+      id: l.id,
+      name: l.name,
+      official_name: l.official_name,
+      summary: l.summary,
+      status,
+      count: list.length,
+      lead: leadAdv
+        ? { slug: leadAdv.slug, full_name: leadAdv.full_name, position: leadAdv.position, photo_url: leadAdv.photo_url, is_sample: leadAdv.is_sample }
+        : null,
+      advocates: list
+        .filter((a) => a.id !== l.lead_advocate_id)
+        .map((a) => ({ slug: a.slug, full_name: a.full_name, position: a.position, photo_url: a.photo_url, leadership: a.leadership, is_sample: a.is_sample })),
+    };
+  });
+}
+
+export async function getLgaSummaries(): Promise<LgaSummary[]> {
+  return computeLgaSummaries(await db());
+}
+
+export async function getLgaSummary(id: string): Promise<LgaSummary | null> {
+  return (await getLgaSummaries()).find((l) => l.id === id) ?? null;
+}
+
+export interface StateSummary {
+  id: string;
+  name: string;
+  official_name: string;
+  abbr: string;
+  zone: GeopoliticalZone;
+  status: CoverageStatus;
+  count: number;
+  active_lgas: number;
+  total_lgas: number;
+  summary: string;
+  local_representation: string;
+  coordinator: {
+    name: string;
+    title: string;
+    slug: string | null;
+    photo_url: string | null;
+  } | null;
+  advocates: Pick<
+    PublicAdvocate,
+    "slug" | "full_name" | "position" | "photo_url" | "lga_name" | "leadership" | "is_sample"
+  >[];
+}
+
+export function computeStateSummaries(d: Database): StateSummary[] {
+  const pub = d.advocates.filter(isAdvocatePublic);
+  const bornoLgas = computeLgaSummaries(d);
+  const activeBornoLgas = bornoLgas.filter((l) => l.status === "active").length;
+
+  return d.states.map((st) => {
+    const list = sortAdvocates(
+      pub.filter((a) => (a.state_id || "borno") === st.id).map((a) => toPublic(a, d.lgas))
+    );
+    const activeCount = list.filter((a) => a.status === "active").length;
+    const status: CoverageStatus =
+      st.coverage_override !== "auto"
+        ? st.coverage_override
+        : activeCount > 0
+        ? "active"
+        : "not_covered";
+
+    const linkedCoord = st.coordinator_advocate_id
+      ? list.find((a) => a.id === st.coordinator_advocate_id) ?? null
+      : null;
+
+    const coordinator = linkedCoord
+      ? {
+          name: linkedCoord.full_name,
+          title: st.coordinator_title || linkedCoord.position,
+          slug: linkedCoord.slug,
+          photo_url: linkedCoord.photo_url,
+        }
+      : st.coordinator_name.trim()
+      ? {
+          name: st.coordinator_name.trim(),
+          title: st.coordinator_title || "State Coordinator",
+          slug: null,
+          photo_url: null,
+        }
+      : null;
+
+    const localRep =
+      st.local_representation ||
+      (st.id === "borno"
+        ? `${activeBornoLgas} of 27 Local Government Areas with active advocates`
+        : list.length > 0
+        ? `${list.length} published ${list.length === 1 ? "advocate" : "advocates"} across ${st.official_name}`
+        : "");
+
+    return {
+      id: st.id,
+      name: st.name,
+      official_name: st.official_name,
+      abbr: st.abbr,
+      zone: st.zone,
+      status,
+      count: list.length,
+      active_lgas: st.id === "borno" ? activeBornoLgas : 0,
+      total_lgas: st.id === "borno" ? 27 : 0,
+      summary: st.summary,
+      local_representation: localRep,
+      coordinator,
+      advocates: list.map((a) => ({
+        slug: a.slug,
+        full_name: a.full_name,
+        position: a.position,
+        photo_url: a.photo_url,
+        lga_name: a.lga_name,
+        leadership: a.leadership,
+        is_sample: a.is_sample,
+      })),
+    };
+  });
+}
+
+export async function getStateSummaries(): Promise<StateSummary[]> {
+  return computeStateSummaries(await db());
+}
+
+export async function getStateSummary(id: string): Promise<StateSummary | null> {
+  return (await getStateSummaries()).find((s) => s.id === id) ?? null;
+}
+
+export interface ResolvedStat extends Omit<Stat, "value"> {
+  value: number | null;
+}
+
+export function computeStats(d: Database): ResolvedStat[] {
+  const pubAdv = d.advocates.filter(isAdvocatePublic);
+  const summaries = computeLgaSummaries(d);
+  return d.stats
+    .filter((s) => s.visible)
+    .sort((a, b) => a.order - b.order)
+    .map((s) => {
+      let value: number | null = s.value;
+      switch (s.source) {
+        case "auto_advocates":
+          value = pubAdv.filter((a) => a.status === "active").length;
+          break;
+        case "auto_lgas":
+          value = summaries.filter((l) => l.status === "active").length;
+          break;
+        case "auto_media":
+          value = d.media.filter((m) => m.is_published).length;
+          break;
+        case "auto_programmes":
+          value = d.programmes.filter((p) => p.is_published).length;
+          break;
+        case "auto_languages":
+          value = new Set(pubAdv.filter((a) => a.show_languages).flatMap((a) => a.languages.map((x) => x.trim().toLowerCase()))).size;
+          break;
+      }
+      return { ...s, value };
+    });
+}
+
+export async function getStats(): Promise<ResolvedStat[]> {
+  return computeStats(await db());
+}
+
+const byDateDesc = (a: { published_at: string }, b: { published_at: string }) =>
+  new Date(b.published_at).getTime() - new Date(a.published_at).getTime();
+
+export async function getPublicMedia(): Promise<MediaItem[]> {
+  const d = await db();
+  return d.media.filter((m) => m.is_published).sort(byDateDesc);
+}
+
+export async function getPublicMediaItem(slug: string): Promise<MediaItem | null> {
+  const d = await db();
+  return d.media.find((m) => m.slug === slug && m.is_published) ?? null;
+}
+
+export async function getPublicProgrammes(): Promise<Programme[]> {
+  const d = await db();
+  return d.programmes.filter((p) => p.is_published).sort(byDateDesc);
+}
+
+export async function getPublicProgramme(slug: string): Promise<Programme | null> {
+  const d = await db();
+  return d.programmes.find((p) => p.slug === slug && p.is_published) ?? null;
+}
+
+export type PublicPartner = Omit<Partner, "logo_url"> & { logo_url: string | null };
+
+export async function getPublicPartners(): Promise<PublicPartner[]> {
+  const d = await db();
+  return d.partners
+    .filter((p) => p.is_published)
+    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+    .map((p) => ({ ...p, logo_url: p.logo_permission ? p.logo_url : null }));
+}
+
+export async function getLgaNames(): Promise<Record<string, string>> {
+  const d = await db();
+  return Object.fromEntries(d.lgas.map((l) => [l.id, l.name]));
+}

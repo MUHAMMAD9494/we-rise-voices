@@ -1,0 +1,249 @@
+import { z } from "zod";
+
+const trimmed = (max: number) => z.string().trim().max(max);
+const optionalUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => v === "" || /^https?:\/\//i.test(v), "Must be a full URL starting with http:// or https://");
+/** Internal upload path (/media/uploads/...), site image (/images/...) or https URL. */
+const imageRef = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (v) => v === "" || /^\/(media\/uploads|images|brand)\/[A-Za-z0-9._\/-]+$/.test(v) || /^https:\/\//i.test(v),
+    "Invalid image reference"
+  );
+const dateish = z
+  .string()
+  .trim()
+  .max(40)
+  .refine((v) => v === "" || !Number.isNaN(Date.parse(v)), "Invalid date")
+  .transform((v) => (v === "" ? null : v));
+const stringList = (max = 40, len = 200) => z.array(trimmed(len)).max(max).transform((a) => a.filter(Boolean));
+const social = z.object({ platform: trimmed(40), url: optionalUrl });
+
+export const advocateSchema = z.object({
+  full_name: trimmed(120).min(2, "Full name is required"),
+  slug: trimmed(90).optional(),
+  position: trimmed(120).min(2, "Position is required"),
+  leadership: z.enum(["lead", "coordinator", "advocate"]),
+  state_id: trimmed(40).default("borno"),
+  lga_id: trimmed(60).default(""),
+  state: trimmed(60).default("Borno State"),
+  short_bio: trimmed(320),
+  biography: trimmed(5000),
+  education_stage: z.enum(["secondary", "undergraduate", "graduate", "postgraduate", "vocational", "other"]),
+  interests: stringList(20, 60),
+  languages: stringList(15, 40),
+  show_languages: z.boolean(),
+  photo_url: imageRef.transform((v) => (v === "" ? null : v)),
+  photo_public: z.boolean(),
+  contributions: stringList(30, 300),
+  socials: z.array(social).max(8).transform((a) => a.filter((s) => s.url)),
+  socials_approved: z.boolean(),
+  status: z.enum(["active", "inactive", "alumni"]),
+  is_published: z.boolean(),
+  is_restricted: z.boolean(),
+  featured: z.boolean(),
+  joined_on: dateish,
+  consent: z.object({
+    consent_obtained: z.boolean(),
+    consent_date: dateish,
+    is_minor: z.boolean(),
+    guardian_consent: z.boolean(),
+    notes: trimmed(2000),
+  }),
+});
+
+export const mediaSchema = z.object({
+  title: trimmed(200).min(2, "Title is required"),
+  slug: trimmed(90).optional(),
+  description: trimmed(3000),
+  thumbnail_url: imageRef.transform((v) => (v === "" ? null : v)),
+  video_url: optionalUrl,
+  category: trimmed(80).min(1, "Choose a category"),
+  language: trimmed(40),
+  format: z.enum(["long", "short"]),
+  published_at: z.string().trim().refine((v) => !Number.isNaN(Date.parse(v)), "Invalid publication date"),
+  programme_id: trimmed(60).nullable().transform((v) => v || null),
+  lga_id: trimmed(40).nullable().transform((v) => v || null),
+  advocate_ids: z.array(trimmed(60)).max(30),
+  featured: z.boolean(),
+  is_published: z.boolean(),
+});
+
+export const programmeSchema = z.object({
+  name: trimmed(160).min(2, "Programme name is required"),
+  slug: trimmed(90).optional(),
+  tagline: trimmed(200),
+  description: trimmed(6000),
+  objectives: stringList(20, 300),
+  target_audience: trimmed(400),
+  cover_image: imageRef.transform((v) => (v === "" ? null : v)),
+  gallery: z.array(imageRef).max(24).transform((a) => a.filter(Boolean)),
+  media_ids: z.array(trimmed(60)).max(40),
+  activities: z
+    .array(z.object({ title: trimmed(200), date: dateish, description: trimmed(1000) }))
+    .max(50)
+    .transform((a) => a.filter((x) => x.title)),
+  partner_ids: z.array(trimmed(60)).max(40),
+  lga_ids: z.array(trimmed(40)).max(27),
+  status: z.enum(["planned", "ongoing", "completed", "paused"]),
+  accent: z.enum(["cobalt", "sun", "teal", "coral", "violet"]),
+  published_at: z.string().trim().refine((v) => !Number.isNaN(Date.parse(v)), "Invalid publication date"),
+  is_published: z.boolean(),
+});
+
+export const partnerSchema = z.object({
+  name: trimmed(160).min(2, "Organisation name is required"),
+  logo_url: imageRef.transform((v) => (v === "" ? null : v)),
+  logo_permission: z.boolean(),
+  description: trimmed(1200),
+  relationship: z.enum(["current", "previous", "institutional"]),
+  partnership_type: trimmed(120),
+  period_start: dateish,
+  period_end: dateish,
+  website_url: optionalUrl.transform((v) => (v === "" ? null : v)),
+  is_published: z.boolean(),
+  order: z.number().int().min(0).max(9999),
+});
+
+export const lgaSchema = z.object({
+  coverage_override: z.enum(["auto", "active", "developing", "not_covered"]),
+  lead_advocate_id: trimmed(60).nullable().transform((v) => v || null),
+  summary: trimmed(1500),
+});
+
+export const stateSchema = z.object({
+  coverage_override: z.enum(["auto", "active", "developing", "not_covered"]),
+  coordinator_advocate_id: trimmed(60).nullable().transform((v) => v || null),
+  coordinator_name: trimmed(120).default(""),
+  coordinator_title: trimmed(120).default("State Coordinator"),
+  summary: trimmed(1500).default(""),
+  local_representation: trimmed(400).default(""),
+});
+
+export const executiveDirectorSchema = z.object({
+  full_name: trimmed(140).min(2, "Full name is required"),
+  designation: trimmed(140).min(2, "Official designation is required"),
+  photo_url: imageRef.transform((v) => (v === "" ? null : v)),
+  welcome_heading: trimmed(160).min(2, "Welcome heading is required"),
+  welcome_message: trimmed(4000).min(10, "Welcome message is required"),
+  biography: trimmed(8000),
+  leadership_philosophy: trimmed(3000),
+  vision_for_wrv: trimmed(3000),
+  professional_background: trimmed(4000),
+  experience_and_achievements: stringList(25, 400),
+  quote: trimmed(320),
+  popup_enabled: z.boolean(),
+  popup_frequency: z.enum(["session", "visitor"]),
+  popup_delay_ms: z.number().int().min(0).max(10000).default(900),
+  is_placeholder: z.boolean().default(false),
+});
+
+export const statSchema = z.object({
+  id: trimmed(40),
+  label: trimmed(60).min(1),
+  value: z.number().int().min(0).max(1_000_000_000).nullable(),
+  suffix: trimmed(8),
+  source: z.enum(["manual", "auto_advocates", "auto_lgas", "auto_media", "auto_programmes", "auto_languages"]),
+  description: trimmed(160),
+  visible: z.boolean(),
+  order: z.number().int().min(0).max(99),
+});
+export const statsSchema = z.array(statSchema).max(12);
+
+export const enquiryUpdateSchema = z.object({
+  status: z.enum(["new", "in_review", "responded", "archived"]),
+  internal_notes: trimmed(3000),
+});
+
+export const publicEnquirySchema = z.object({
+  type: z.enum(["support", "general", "partnership", "media"]),
+  full_name: trimmed(120).min(2, "Please enter your full name"),
+  organisation: trimmed(160).default(""),
+  email: z.string().trim().email("Please enter a valid email address").max(200),
+  support_type: trimmed(80).default(""),
+  subject: trimmed(200).default(""),
+  message: trimmed(4000).min(10, "Please write a short message (at least 10 characters)"),
+  website: z.string().max(0).optional(), // honeypot — must stay empty
+  consent: z.literal(true, { errorMap: () => ({ message: "Please confirm we may use your details to respond." }) }),
+});
+
+const emailOrEmpty = z.string().trim().max(200).refine((v) => v === "" || z.string().email().safeParse(v).success, "Invalid email");
+
+export const settingsSchema = z.object({
+  hero: z.object({
+    eyebrow: trimmed(120),
+    headline: trimmed(120).min(2),
+    headline_accent: trimmed(120),
+    description: trimmed(500),
+    primary_cta_label: trimmed(40),
+    secondary_cta_label: trimmed(40),
+    background_image: imageRef,
+    background_video_url: optionalUrl,
+  }),
+  about: z.object({
+    intro: trimmed(1200),
+    who_we_are: trimmed(1500),
+    what_we_do: trimmed(1500),
+    why_we_exist: trimmed(1500),
+    approach: trimmed(1500),
+    storytelling: trimmed(1500),
+  }),
+  mission: trimmed(800).min(10),
+  vision: trimmed(800).min(10),
+  philosophy: z.object({
+    title: trimmed(80),
+    body: trimmed(2000),
+    principles: z.array(z.object({ title: trimmed(60), description: trimmed(400) })).max(8),
+  }),
+  values: z.array(z.object({ title: trimmed(60), description: trimmed(400), icon: trimmed(40) })).max(12),
+  map: z.object({ title: trimmed(120), subtitle: trimmed(300) }),
+  contact: z.object({
+    general_email: emailOrEmpty,
+    partnership_email: emailOrEmpty,
+    media_email: emailOrEmpty,
+    phone: trimmed(40),
+    location: trimmed(160),
+    response_note: trimmed(300),
+  }),
+  socials: z.array(social).max(10).transform((a) => a.filter((s) => s.url)),
+  support: z.object({
+    intro: trimmed(1500),
+    collaboration_steps: z.array(z.object({ title: trimmed(80), description: trimmed(400) })).max(8),
+    support_types: stringList(20, 80),
+    financial_enabled: z.boolean(),
+    financial_details: trimmed(1500),
+    financial_verified_note: trimmed(300),
+  }),
+  parent_org: z.object({ name: trimmed(160), description: trimmed(1500), website: optionalUrl }),
+  seo: z.object({ site_title: trimmed(80), default_description: trimmed(300), keywords: stringList(30, 60) }),
+  media_categories: stringList(20, 60).refine((a) => a.length > 0, "At least one category is required"),
+  media_languages: stringList(20, 40),
+  interest_options: stringList(40, 60),
+  show_sample_badges: z.boolean(),
+});
+
+export const userCreateSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(200),
+  full_name: trimmed(120).min(2),
+  role: z.enum(["super_admin", "content_editor", "advocate_manager", "viewer"]),
+  password: z.string().min(10).max(200),
+});
+
+export const userUpdateSchema = z.object({
+  full_name: trimmed(120).min(2),
+  role: z.enum(["super_admin", "content_editor", "advocate_manager", "viewer"]),
+  is_active: z.boolean(),
+  password: z.string().max(200).optional(),
+});
+
+export function zodMessage(err: z.ZodError): string {
+  const first = err.issues[0];
+  if (!first) return "Invalid input.";
+  const where = first.path.length ? `${first.path.join(".")}: ` : "";
+  return `${where}${first.message}`;
+}
