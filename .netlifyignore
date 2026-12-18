@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.git/
+.netlify/
+.env
+.env.local
+.env.*.local
+data/
+scripts/geo/
+*.tsbuildinfo

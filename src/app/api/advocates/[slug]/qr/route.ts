@@ -5,6 +5,8 @@ import { isAdvocatePublic } from "@/lib/queries";
 import { getSession } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 
+export const dynamic = "force-dynamic";
+
 function resolveBaseUrl(req: Request): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
   if (configured && !configured.includes("localhost")) {
@@ -53,7 +55,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
       status: 200,
       headers: {
         "Content-Type": "image/svg+xml; charset=utf-8",
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": "private, no-store",
+        "Netlify-CDN-Cache-Control": "no-store",
         ...(download ? { "Content-Disposition": `attachment; filename="${filename}.svg"` } : {}),
       },
     });
@@ -71,7 +74,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
     status: 200,
     headers: {
       "Content-Type": "image/png",
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "private, no-store",
+      "Netlify-CDN-Cache-Control": "no-store",
       ...(download ? { "Content-Disposition": `attachment; filename="${filename}.png"` } : {}),
     },
   });

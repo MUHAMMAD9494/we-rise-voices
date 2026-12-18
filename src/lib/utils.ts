@@ -48,7 +48,13 @@ export function siteUrl(path = ""): string {
   const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "";
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || vercelProd || "http://localhost:3000").replace(/\/$/, "");
+  const netlifyProd = process.env.URL || "";
+  const base = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    netlifyProd ||
+    vercelProd ||
+    "http://localhost:3000"
+  ).replace(/\/$/, "");
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
