@@ -99,7 +99,13 @@ export async function isSameOrigin(): Promise<boolean> {
   const host = h.get("x-forwarded-host") ?? h.get("host");
   if (!origin) return true; // same-origin fetches from older browsers / server tools
   try {
-    return new URL(origin).host === host;
+    const originHost = new URL(origin).host;
+    if (originHost === host) return true;
+    const configured = process.env.NEXT_PUBLIC_SITE_URL;
+    if (configured) {
+      return originHost === new URL(configured).host;
+    }
+    return false;
   } catch {
     return false;
   }
