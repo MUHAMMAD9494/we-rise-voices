@@ -53,6 +53,10 @@ export async function GET() {
     total_applications: (db.applications ?? []).length,
     total_events: (db.events ?? []).length,
     upcoming_events: (db.events ?? []).filter((e) => e.is_published && (e.status === "upcoming" || e.status === "ongoing")).length,
+    total_resources: (db.resources ?? []).length,
+    total_galleries: (db.galleries ?? []).length,
+    qr_scans_total: db.analytics?.qr_scans_total ?? 0,
+    resource_downloads_total: db.analytics?.resource_downloads_total ?? 0,
     sample_records:
       db.advocates.filter((a) => a.is_sample).length +
       db.media.filter((m) => m.is_sample).length +
@@ -79,6 +83,15 @@ export async function GET() {
     enquiries: db.enquiries,
     applications: can(session.role, "applications:read") ? db.applications ?? [] : [],
     events: db.events ?? [],
+    resources: db.resources ?? [],
+    galleries: db.galleries ?? [],
+    analytics: db.analytics ?? {
+      qr_scans_total: 0,
+      qr_scans_by_code: {},
+      lga_views: {},
+      resource_downloads_total: 0,
+      updated_at: new Date().toISOString(),
+    },
     users: allowUsers
       ? db.users.map(({ password_hash: _ph, ...u }) => u)
       : [],

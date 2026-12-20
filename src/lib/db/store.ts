@@ -52,6 +52,21 @@ function migrate(db: Database): Database {
   if (!Array.isArray(db.events)) {
     db.events = [];
   }
+  if (!Array.isArray(db.resources)) {
+    db.resources = [];
+  }
+  if (!Array.isArray(db.galleries)) {
+    db.galleries = [];
+  }
+  if (!db.analytics) {
+    db.analytics = {
+      qr_scans_total: 0,
+      qr_scans_by_code: {},
+      lga_views: {},
+      resource_downloads_total: 0,
+      updated_at: new Date().toISOString(),
+    };
+  }
   if (!db.settings.notifications) {
     db.settings.notifications = {
       enabled: false,
@@ -61,6 +76,25 @@ function migrate(db: Database): Database {
       notify_on_event_rsvps: false,
       webhook_url: "",
     };
+  }
+  if (!db.settings.whatsapp) {
+    db.settings.whatsapp = {
+      enabled: false,
+      channel_url: "",
+      title: "Follow WE RISE VOICES on WhatsApp",
+      description:
+        "Get official advocacy campaigns, town hall invitations, and youth opportunities across Borno State directly on WhatsApp.",
+    };
+  }
+  for (const ev of db.events) {
+    if (!Array.isArray(ev.advocate_ids)) ev.advocate_ids = [];
+    ev.summary_ha ??= "";
+    ev.summary_kr ??= "";
+  }
+  for (const m of db.media) {
+    if (!Array.isArray(m.advocate_ids)) m.advocate_ids = [];
+    m.summary_ha ??= "";
+    m.summary_kr ??= "";
   }
   for (const adv of db.advocates) {
     if (!adv.state_id) adv.state_id = "borno";

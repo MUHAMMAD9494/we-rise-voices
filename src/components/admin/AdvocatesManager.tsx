@@ -4,8 +4,10 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Award,
   Download,
   ExternalLink,
+  FileText,
   Pencil,
   Plus,
   QrCode,
@@ -381,6 +383,24 @@ export function AdvocatesManager({
                       <QrCode className="h-3.5 w-3.5" />
                       <span>QR</span>
                     </button>
+                    <a
+                      href={`/api/admin/advocates/${a.id}/certificate?type=certificate`}
+                      download
+                      title="Download Official Certificate of Service (PDF with embedded QR)"
+                      className="inline-flex items-center gap-1 rounded-lg border border-sun-400/50 bg-sun-50 px-2 py-1.5 text-[11px] font-bold text-amber-950 hover:bg-sun-100"
+                    >
+                      <Award className="h-3.5 w-3.5 text-amber-700" />
+                      <span className="hidden xl:inline">Cert</span>
+                    </a>
+                    <a
+                      href={`/api/admin/advocates/${a.id}/certificate?type=letter`}
+                      download
+                      title="Download Official Verification Letter (PDF with embedded QR)"
+                      className="inline-flex items-center gap-1 rounded-lg border border-teal-500/30 bg-teal-50 px-2 py-1.5 text-[11px] font-bold text-teal-900 hover:bg-teal-100"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-teal-700" />
+                      <span className="hidden xl:inline">Letter</span>
+                    </a>
                     {a.is_published && !a.is_restricted && (
                       <Link
                         href={`/advocates/${a.slug}`}

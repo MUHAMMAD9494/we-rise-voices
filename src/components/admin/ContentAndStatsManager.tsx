@@ -102,6 +102,18 @@ export function ContentAndStatsManager({
     updateDraft({ ...draft, notifications: { ...notif, ...patch } });
   };
 
+  const whatsapp = draft.whatsapp ?? {
+    enabled: false,
+    channel_url: "",
+    title: "Follow WE RISE VOICES on WhatsApp",
+    description:
+      "Get official advocacy campaigns, town hall invitations, and youth opportunities across Borno State directly on WhatsApp.",
+  };
+
+  const setWhatsApp = (patch: Partial<NonNullable<SiteSettings["whatsapp"]>>) => {
+    updateDraft({ ...draft, whatsapp: { ...whatsapp, ...patch } });
+  };
+
   const testNotifications = async () => {
     setTestingNotify(true);
     setMsg(null);
@@ -653,6 +665,58 @@ export function ContentAndStatsManager({
               />
               Alert on Event RSVPs (/events)
             </label>
+          </div>
+        </fieldset>
+
+        {/* Official WhatsApp Channel Integration */}
+        <fieldset disabled={!canWriteContent} className="space-y-4 border-t border-cobalt-900/10 pt-5">
+          <legend className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+            Official WhatsApp Channel Banner (Optional)
+          </legend>
+          <p className="text-[11px] text-cobalt-900/65">
+            Paste your official WE RISE VOICES WhatsApp Channel link (e.g. <code>https://whatsapp.com/channel/...</code>) to display a clean join callout on the website. Leave disabled until your official channel is active.
+          </p>
+          <label className="flex items-center gap-2 text-xs font-bold text-cobalt-950 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={whatsapp.enabled}
+              onChange={(e) => setWhatsApp({ enabled: e.target.checked })}
+            />
+            Display Official WhatsApp Channel Banner on public pages
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                Official WhatsApp Channel URL
+              </label>
+              <input
+                type="url"
+                value={whatsapp.channel_url}
+                onChange={(e) => setWhatsApp({ channel_url: e.target.value })}
+                placeholder="https://whatsapp.com/channel/..."
+                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                Banner Headline
+              </label>
+              <input
+                value={whatsapp.title}
+                onChange={(e) => setWhatsApp({ title: e.target.value })}
+                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-bold text-cobalt-900 mb-1">
+              Short Description
+            </label>
+            <input
+              value={whatsapp.description}
+              onChange={(e) => setWhatsApp({ description: e.target.value })}
+              className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+            />
           </div>
         </fieldset>
 

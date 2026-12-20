@@ -6,7 +6,9 @@ import { Calendar, ExternalLink, Film, Globe, MapPin, Play, Search, X } from "lu
 import type { MediaItem } from "@/lib/types";
 import { VideoEmbedPlayer } from "./VideoEmbedPlayer";
 import { SampleBadge } from "./PublicShell";
+import { ShareBar } from "./ShareBar";
 import { PLATFORM_LABELS } from "@/lib/embeds";
+import { useI18n } from "@/lib/i18n";
 import { cn, formatDate } from "@/lib/utils";
 
 interface Props {
@@ -26,6 +28,12 @@ export function MediaCentreClient({
   initialSlug,
   showSampleBadges,
 }: Props) {
+  const { locale } = useI18n();
+  const localizedDesc = (m: MediaItem) => {
+    if (locale === "ha" && m.summary_ha?.trim()) return m.summary_ha;
+    if (locale === "kr" && m.summary_kr?.trim()) return m.summary_kr;
+    return m.description;
+  };
   const initialSelected =
     (initialSlug ? items.find((i) => i.slug === initialSlug) : null) ??
     items.find((i) => i.featured) ??
@@ -80,7 +88,7 @@ export function MediaCentreClient({
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold leading-tight">
                 {active.title}
               </h2>
-              <p className="text-sm leading-relaxed text-cobalt-100/85">{active.description}</p>
+              <p className="text-sm leading-relaxed text-cobalt-100/85">{localizedDesc(active)}</p>
 
               <div className="flex flex-wrap gap-x-5 gap-y-2 pt-2 text-xs text-cobalt-200/80">
                 <span className="inline-flex items-center gap-1.5">
@@ -122,6 +130,15 @@ export function MediaCentreClient({
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
+              </div>
+
+              <div className="pt-2">
+                <ShareBar
+                  title={active.title}
+                  text={localizedDesc(active).slice(0, 120)}
+                  path={`/media?item=${active.slug}`}
+                  variant="dark"
+                />
               </div>
             </div>
           </div>

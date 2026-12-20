@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AlertTriangle, CheckCircle2, ShieldCheck } from "lucide-react";
@@ -20,6 +20,23 @@ interface Props {
 export function QrVerifiedBanner({ code, fullName, roleLabel, status, locationLabel }: Props) {
   const params = useSearchParams();
   const isFromQr = params.get("ref") === "qr" || Boolean(params.get("code"));
+
+  useEffect(() => {
+    if (!isFromQr || !code) return;
+    try {
+      const key = `wrv_qr_ping_${code}`;
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, "1");
+    } catch {
+      /* ignore */
+    }
+    fetch("/api/analytics/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "qr_scan", code }),
+      keepalive: true,
+    }).catch(() => undefined);
+  }, [isFromQr, code]);
 
   if (!isFromQr) return null;
 

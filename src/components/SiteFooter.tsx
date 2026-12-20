@@ -73,6 +73,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
                 { href: "/programmes", label: "Our Programmes" },
                 { href: "/events", label: "Events Calendar" },
                 { href: "/media", label: "Media & Stories" },
+                { href: "/resources", label: "Resources & Press Kit" },
               ].map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="hover:text-sun-300 transition-colors">

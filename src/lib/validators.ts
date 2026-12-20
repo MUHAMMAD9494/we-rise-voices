@@ -70,6 +70,8 @@ export const mediaSchema = z.object({
   programme_id: trimmed(60).nullable().transform((v) => v || null),
   lga_id: trimmed(40).nullable().transform((v) => v || null),
   advocate_ids: z.array(trimmed(60)).max(30),
+  summary_ha: trimmed(600).optional().default(""),
+  summary_kr: trimmed(600).optional().default(""),
   featured: z.boolean(),
   is_published: z.boolean(),
 });
@@ -219,6 +221,61 @@ export const eventSchema = z.object({
   attendance_count: z.number().int().min(0).max(1_000_000).nullable().default(null),
   status: z.enum(["upcoming", "ongoing", "completed", "cancelled"]).default("upcoming"),
   is_published: z.boolean().default(true),
+  advocate_ids: z.array(trimmed(60)).max(40).optional().default([]),
+  summary_ha: trimmed(600).optional().default(""),
+  summary_kr: trimmed(600).optional().default(""),
+});
+
+const resourceFileRef = z
+  .string()
+  .trim()
+  .max(600)
+  .refine(
+    (v) => /^\/(media\/uploads|images|brand)\/[A-Za-z0-9._\/-]+$/.test(v) || /^https?:\/\//i.test(v),
+    "Provide a valid uploaded file path or https:// URL"
+  );
+
+export const resourceSchema = z.object({
+  title: trimmed(180).min(2, "Resource title is required"),
+  slug: trimmed(90).optional(),
+  summary: trimmed(1000).min(5, "Short description is required"),
+  summary_ha: trimmed(1000).optional().default(""),
+  summary_kr: trimmed(1000).optional().default(""),
+  category: z.enum([
+    "Press Kit",
+    "Annual Report",
+    "Policy Brief",
+    "Safeguarding & Governance",
+    "Toolkit",
+    "Research",
+    "Other",
+  ]),
+  language: trimmed(40).default("English"),
+  file_url: resourceFileRef,
+  file_type: z.enum(["PDF", "DOCX", "ZIP", "IMAGE", "LINK"]).default("PDF"),
+  file_size_label: trimmed(40).default(""),
+  published_at: z.string().trim().refine((v) => !Number.isNaN(Date.parse(v)), "Valid date is required"),
+  featured: z.boolean().default(false),
+  is_published: z.boolean().default(true),
+});
+
+export const galleryPhotoSchema = z.object({
+  id: trimmed(60).optional(),
+  url: imageRef.refine((v) => v.length > 0, "Photo URL is required"),
+  caption: trimmed(300).default(""),
+  credit: trimmed(120).default(""),
+});
+
+export const gallerySchema = z.object({
+  title: trimmed(180).min(2, "Album title is required"),
+  slug: trimmed(90).optional(),
+  summary: trimmed(1200).default(""),
+  event_date: z.string().trim().refine((v) => !Number.isNaN(Date.parse(v)), "Valid date is required"),
+  lga_id: trimmed(40).nullable().transform((v) => v || null),
+  programme_id: trimmed(60).nullable().transform((v) => v || null),
+  advocate_ids: z.array(trimmed(60)).max(40).default([]),
+  photos: z.array(galleryPhotoSchema).min(1, "Add at least one photo to the gallery").max(30),
+  is_published: z.boolean().default(true),
 });
 
 export const publicEventRsvpSchema = z.object({
@@ -290,6 +347,14 @@ export const settingsSchema = z.object({
       notify_on_applications: z.boolean().default(true),
       notify_on_event_rsvps: z.boolean().default(false),
       webhook_url: optionalUrl.default(""),
+    })
+    .optional(),
+  whatsapp: z
+    .object({
+      enabled: z.boolean().default(false),
+      channel_url: optionalUrl.default(""),
+      title: trimmed(120).default("Follow WE RISE VOICES on WhatsApp"),
+      description: trimmed(400).default(""),
     })
     .optional(),
 });

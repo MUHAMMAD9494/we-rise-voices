@@ -7,12 +7,14 @@ import type {
   CoverageStatus,
   Database,
   ExecutiveDirectorProfile,
+  GalleryAlbum,
   GeopoliticalZone,
   Lga,
   MediaItem,
   Partner,
   Programme,
   PublicAdvocate,
+  ResourceItem,
   SiteSettings,
   Stat,
 } from "./types";
@@ -362,6 +364,68 @@ export async function getPublicEvent(slug: string): Promise<PublicEvent | null> 
   const d = await db();
   const ev = (d.events ?? []).find((e) => e.slug === slug && e.is_published);
   return ev ? toPublicEvent(ev, d) : null;
+}
+
+export async function getPublicResources(): Promise<ResourceItem[]> {
+  const d = await db();
+  return (d.resources ?? [])
+    .filter((r) => r.is_published)
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || new Date(b.published_at).getTime() - new Date(a.published_at).getTime());
+}
+
+export interface PublicGalleryAlbum extends GalleryAlbum {
+  lga_name: string | null;
+  programme_name: string | null;
+  tagged_advocates: { id: string; slug: string; full_name: string; position: string; photo_url: string | null }[];
+}
+
+function hydrateGallery(g: GalleryAlbum, d: Database): PublicGalleryAlbum {
+  const lga = g.lga_id ? d.lgas.find((l) => l.id === g.lga_id) : null;
+  const prog = g.programme_id ? d.programmes.find((p) => p.id === g.programme_id && p.is_published) : null;
+  const tagged = (g.advocate_ids ?? [])
+    .map((id) => d.advocates.find((a) => a.id === id))
+    .filter((a): a is Advocate => !!a && isAdvocatePublic(a))
+    .map((a) => ({
+      id: a.id,
+      slug: a.slug,
+      full_name: a.full_name,
+      position: a.position,
+      photo_url: a.photo_public ? a.photo_url : null,
+    }));
+  return {
+    ...g,
+    lga_name: lga?.name ?? null,
+    programme_name: prog?.name ?? null,
+    tagged_advocates: tagged,
+  };
+}
+
+export async function getPublicGalleries(): Promise<PublicGalleryAlbum[]> {
+  const d = await db();
+  return (d.galleries ?? [])
+    .filter((g) => g.is_published && g.photos.length > 0)
+    .sort((a, b) => new Date(b.event_date).getTime() - new Date(a.event_date).getTime())
+    .map((g) => hydrateGallery(g, d));
+}
+
+export async function getAdvocatePortfolio(advocateId: string): Promise<{
+  media: MediaItem[];
+  events: PublicEvent[];
+  galleries: PublicGalleryAlbum[];
+}> {
+  const d = await db();
+  const media = d.media
+    .filter((m) => m.is_published && (m.advocate_ids ?? []).includes(advocateId))
+    .sort(byDateDesc);
+  const events = (d.events ?? [])
+    .filter((e) => e.is_published && (e.advocate_ids ?? []).includes(advocateId))
+    .sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime())
+    .map((e) => toPublicEvent(e, d));
+  const galleries = (d.galleries ?? [])
+    .filter((g) => g.is_published && g.photos.length > 0 && (g.advocate_ids ?? []).includes(advocateId))
+    .sort((a, b) => new Date(b.event_date).getTime() - new Date(a.event_date).getTime())
+    .map((g) => hydrateGallery(g, d));
+  return { media, events, galleries };
 }
 
 export interface CredentialVerification {

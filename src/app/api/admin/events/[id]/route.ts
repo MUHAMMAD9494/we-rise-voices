@@ -44,6 +44,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       attendance_count: d.attendance_count,
       status: d.status,
       is_published: d.is_published,
+      advocate_ids: d.advocate_ids ?? [],
+      summary_ha: d.summary_ha ?? "",
+      summary_kr: d.summary_kr ?? "",
       updated_at: new Date().toISOString(),
     };
     db.events[idx] = next;

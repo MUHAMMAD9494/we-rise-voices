@@ -4,7 +4,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  BarChart3,
+  BookOpen,
   Calendar,
+  Camera,
   ExternalLink,
   Film,
   Handshake,
@@ -26,15 +29,18 @@ import {
 import type {
   Advocate,
   AdvocateApplication,
+  AnalyticsState,
   AuditLog,
   CommunityEvent,
   Enquiry,
   ExecutiveDirectorProfile,
+  GalleryAlbum,
   Lga,
   MediaItem,
   Partner,
   Programme,
   PublicUser,
+  ResourceItem,
   Session,
   SiteSettings,
   Stat,
@@ -55,6 +61,9 @@ import { UsersAndAuditManager } from "./UsersAndAuditManager";
 import { ExecutiveDirectorManager } from "./ExecutiveDirectorManager";
 import { ApplicationsManager } from "./ApplicationsManager";
 import { EventsManager } from "./EventsManager";
+import { ResourcesManager } from "./ResourcesManager";
+import { GalleriesManager } from "./GalleriesManager";
+import { ReportsAndAnalyticsManager } from "./ReportsAndAnalyticsManager";
 import { formatDate } from "@/lib/utils";
 
 type TabId =
@@ -64,10 +73,13 @@ type TabId =
   | "map"
   | "director"
   | "media"
+  | "galleries"
   | "programmes"
   | "events"
+  | "resources"
   | "partners"
   | "enquiries"
+  | "reports"
   | "content"
   | "security";
 
@@ -94,6 +106,10 @@ interface OverviewData {
     total_applications: number;
     total_events: number;
     upcoming_events: number;
+    total_resources?: number;
+    total_galleries?: number;
+    qr_scans_total?: number;
+    resource_downloads_total?: number;
     sample_records: number;
   };
   settings: SiteSettings;
@@ -111,6 +127,9 @@ interface OverviewData {
   enquiries: Enquiry[];
   applications: AdvocateApplication[];
   events: CommunityEvent[];
+  resources?: ResourceItem[];
+  galleries?: GalleryAlbum[];
+  analytics?: AnalyticsState;
   users: PublicUser[];
   audit_logs: AuditLog[];
 }
@@ -193,10 +212,13 @@ export function AdminDashboard() {
     { id: "map", label: "Geographical Map", icon: Map, badge: data.summary.represented_lgas },
     { id: "director", label: "Executive Director", icon: UserRound },
     { id: "media", label: "Media & Videos", icon: Film, badge: data.summary.published_videos },
+    { id: "galleries", label: "Photo Galleries", icon: Camera, badge: data.summary.total_galleries || undefined },
     { id: "programmes", label: "Programmes", icon: Layers, badge: data.summary.total_programmes },
     { id: "events", label: "Events Calendar", icon: Calendar, badge: data.summary.upcoming_events || undefined },
+    { id: "resources", label: "Resources & Press Kit", icon: BookOpen, badge: data.summary.total_resources || undefined },
     { id: "partners", label: "Partners", icon: Handshake, badge: data.summary.current_partners },
     { id: "enquiries", label: "Enquiries Inbox", icon: Inbox, badge: data.summary.new_enquiries || undefined },
+    { id: "reports", label: "Reports & Backup", icon: BarChart3 },
     { id: "content", label: "Content & Stats", icon: Settings },
     { id: "security", label: "Users & Audit Logs", icon: ShieldCheck },
   ];
@@ -369,6 +391,8 @@ export function AdminDashboard() {
                       { label: "Manage Borno (27 LGAs), North-East & National Maps", target: "map" as TabId },
                       { label: "Edit Executive Director Welcome, Bio & ED QR", target: "director" as TabId },
                       { label: "Publish Community Event / Town Hall", target: "events" as TabId },
+                      { label: "Upload Resources, Reports & Field Galleries", target: "resources" as TabId },
+                      { label: "Download Donor CSV Reports & Full Backup", target: "reports" as TabId },
                       { label: "Review Support & Contact Enquiries", target: "enquiries" as TabId },
                     ].map((act) => (
                       <button
@@ -472,6 +496,17 @@ export function AdminDashboard() {
             />
           )}
 
+          {tab === "galleries" && (
+            <GalleriesManager
+              galleries={data.galleries ?? []}
+              lgas={data.lgas}
+              programmes={data.programmes}
+              advocates={data.advocates}
+              canWrite={has("galleries:write")}
+              onRefresh={load}
+            />
+          )}
+
           {tab === "programmes" && (
             <ProgrammesManager
               programmes={data.programmes}
@@ -487,8 +522,43 @@ export function AdminDashboard() {
               events={data.events ?? []}
               lgas={data.lgas}
               states={data.states}
+              advocates={data.advocates}
               canWrite={has("events:write")}
               onRefresh={load}
+            />
+          )}
+
+          {tab === "resources" && (
+            <ResourcesManager
+              resources={data.resources ?? []}
+              canWrite={has("resources:write")}
+              onRefresh={load}
+            />
+          )}
+
+          {tab === "reports" && (
+            <ReportsAndAnalyticsManager
+              analytics={
+                data.analytics ?? {
+                  qr_scans_total: 0,
+                  qr_scans_by_code: {},
+                  lga_views: {},
+                  resource_downloads_total: 0,
+                  updated_at: new Date().toISOString(),
+                }
+              }
+              advocates={data.advocates}
+              lgas={data.lgas}
+              totals={{
+                advocates: data.advocates.length,
+                applications: (data.applications ?? []).length,
+                enquiries: data.enquiries.length,
+                events: (data.events ?? []).length,
+                rsvps: (data.events ?? []).reduce((sum, ev) => sum + (ev.rsvps?.length || 0), 0),
+                resources: (data.resources ?? []).length,
+              }}
+              canExport={has("reports:export")}
+              canBackup={has("system:manage")}
             />
           )}
 

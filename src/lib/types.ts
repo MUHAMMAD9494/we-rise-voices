@@ -203,6 +203,8 @@ export interface MediaItem {
   programme_id: string | null;
   lga_id: string | null;
   advocate_ids: string[];
+  summary_ha?: string;
+  summary_kr?: string;
   featured: boolean;
   is_published: boolean;
   is_sample: boolean;
@@ -368,8 +370,89 @@ export interface CommunityEvent {
   attendance_count: number | null; // verified post-event turnout
   status: EventStatus;
   is_published: boolean;
+  advocate_ids?: string[];
+  summary_ha?: string;
+  summary_kr?: string;
   rsvps: EventRsvp[]; // private roster visible in Admin only
   created_at: string;
+  updated_at: string;
+}
+
+export type ResourceCategory =
+  | "Press Kit"
+  | "Annual Report"
+  | "Policy Brief"
+  | "Safeguarding & Governance"
+  | "Toolkit"
+  | "Research"
+  | "Other";
+
+export const RESOURCE_CATEGORIES: ResourceCategory[] = [
+  "Press Kit",
+  "Annual Report",
+  "Policy Brief",
+  "Safeguarding & Governance",
+  "Toolkit",
+  "Research",
+  "Other",
+];
+
+export type ResourceFileType = "PDF" | "DOCX" | "ZIP" | "IMAGE" | "LINK";
+
+export interface ResourceItem {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  summary_ha?: string;
+  summary_kr?: string;
+  category: ResourceCategory;
+  language: string;
+  file_url: string;
+  file_type: ResourceFileType;
+  file_size_label: string;
+  published_at: string;
+  download_count: number;
+  featured: boolean;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GalleryPhoto {
+  id: string;
+  url: string;
+  caption: string;
+  credit: string;
+}
+
+export interface GalleryAlbum {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  event_date: string;
+  lga_id: string | null;
+  programme_id: string | null;
+  advocate_ids: string[];
+  photos: GalleryPhoto[];
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WhatsAppChannelSettings {
+  enabled: boolean;
+  channel_url: string;
+  title: string;
+  description: string;
+}
+
+export interface AnalyticsState {
+  qr_scans_total: number;
+  qr_scans_by_code: Record<string, number>;
+  lga_views: Record<string, number>;
+  resource_downloads_total: number;
   updated_at: string;
 }
 
@@ -476,6 +559,7 @@ export interface SiteSettings {
   interest_options: string[];
   show_sample_badges: boolean;
   notifications?: NotificationSettings;
+  whatsapp?: WhatsAppChannelSettings;
 }
 
 export interface AuditLog {
@@ -503,6 +587,9 @@ export interface Database {
   enquiries: Enquiry[];
   applications: AdvocateApplication[];
   events: CommunityEvent[];
+  resources: ResourceItem[];
+  galleries: GalleryAlbum[];
+  analytics: AnalyticsState;
   users: User[];
   audit_logs: AuditLog[];
   counters: { advocate_code: number };

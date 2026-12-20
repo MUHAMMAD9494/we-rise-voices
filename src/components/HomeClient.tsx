@@ -34,6 +34,7 @@ import { VideoEmbedPlayer } from "./VideoEmbedPlayer";
 import { AdvocateAvatar } from "./AdvocateAvatar";
 import { AdvocateQrCard } from "./AdvocateQrCard";
 import { SampleBadge } from "./PublicShell";
+import { WhatsAppChannelBanner } from "./WhatsAppChannelBanner";
 import { getEmbed } from "@/lib/embeds";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -868,6 +869,8 @@ export function HomeClient({
             </div>
           </div>
         </Reveal>
+
+        <WhatsAppChannelBanner config={settings.whatsapp} />
       </section>
     </div>
   );

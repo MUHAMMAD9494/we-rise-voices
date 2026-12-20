@@ -457,6 +457,15 @@ export function buildSeed(admin: { email: string; passwordHash: string }): Datab
     enquiries: [],
     applications: [],
     events: [],
+    resources: [],
+    galleries: [],
+    analytics: {
+      qr_scans_total: 0,
+      qr_scans_by_code: {},
+      lga_views: {},
+      resource_downloads_total: 0,
+      updated_at: ts,
+    },
     users: [
       {
         id: "usr_super_admin",

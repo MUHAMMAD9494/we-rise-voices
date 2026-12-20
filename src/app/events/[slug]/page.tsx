@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, ExternalLink, MapPin, Users } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
 import { EventRsvpForm } from "@/components/EventRsvpForm";
+import { ShareBar } from "@/components/ShareBar";
+import { WhatsAppChannelBanner } from "@/components/WhatsAppChannelBanner";
 import { getPublicEvent, getSettings } from "@/lib/queries";
 import { EVENT_STATUS_LABELS } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
@@ -17,7 +19,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const ev = await getPublicEvent(slug);
   if (!ev) return { title: "Event" };
-  return { title: ev.title, description: ev.summary };
+  const ogUrl = `/api/og?type=event&slug=${encodeURIComponent(ev.slug)}`;
+  return {
+    title: ev.title,
+    description: ev.summary,
+    openGraph: {
+      title: `${ev.title} | WE RISE VOICES`,
+      description: ev.summary,
+      images: [{ url: ogUrl, width: 1200, height: 630, alt: ev.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${ev.title} | WE RISE VOICES`,
+      description: ev.summary,
+      images: [ogUrl],
+    },
+  };
 }
 
 export default async function EventDetailPage({
@@ -99,6 +116,12 @@ export default async function EventDetailPage({
                 </p>
               )}
             </div>
+            <ShareBar
+              title={event.title}
+              text={`${formatDate(event.start_date)} · ${event.location_label}`}
+              path={`/events/${event.slug}`}
+            />
+            <WhatsAppChannelBanner config={settings.whatsapp} compact />
           </div>
 
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">

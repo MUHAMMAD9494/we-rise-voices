@@ -6,6 +6,8 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Award,
+  Calendar,
+  Camera,
   CheckCircle2,
   Film,
   GraduationCap,
@@ -18,7 +20,8 @@ import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { AdvocateAvatar } from "@/components/AdvocateAvatar";
 import { AdvocateQrCard } from "@/components/AdvocateQrCard";
 import { QrVerifiedBanner } from "@/components/QrVerifiedBanner";
-import { getPublicAdvocate, getPublicMedia, getSettings } from "@/lib/queries";
+import { ShareBar } from "@/components/ShareBar";
+import { getAdvocatePortfolio, getPublicAdvocate, getSettings } from "@/lib/queries";
 import { EDUCATION_LABELS, LEADERSHIP_LABELS } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
@@ -30,9 +33,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const adv = await getPublicAdvocate(slug);
   if (!adv) return { title: "Advocate Profile" };
+  const ogUrl = `/api/og?type=advocate&slug=${encodeURIComponent(adv.slug)}`;
+  const description = `${adv.full_name} is a WE RISE VOICES advocate representing ${adv.lga_name}, ${adv.state}. ${adv.short_bio}`;
   return {
     title: `${adv.full_name} — ${adv.position}`,
-    description: `${adv.full_name} is a WE RISE VOICES advocate representing ${adv.lga_name}, ${adv.state}. ${adv.short_bio}`,
+    description,
+    openGraph: {
+      title: `${adv.full_name} — ${adv.position} | WE RISE VOICES`,
+      description,
+      images: [{ url: ogUrl, width: 1200, height: 630, alt: `${adv.full_name} — WE RISE VOICES` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${adv.full_name} — ${adv.position} | WE RISE VOICES`,
+      description,
+      images: [ogUrl],
+    },
   };
 }
 
@@ -42,15 +58,17 @@ export default async function AdvocateProfilePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [settings, advocate, allMedia] = await Promise.all([
+  const [settings, advocate] = await Promise.all([
     getSettings(),
     getPublicAdvocate(slug),
-    getPublicMedia(),
   ]);
 
   if (!advocate) notFound();
 
-  const relatedMedia = allMedia.filter((m) => m.advocate_ids.includes(advocate.id));
+  const portfolio = await getAdvocatePortfolio(advocate.id);
+  const relatedMedia = portfolio.media;
+  const relatedEvents = portfolio.events;
+  const relatedGalleries = portfolio.galleries;
 
   return (
     <PublicShell settings={settings}>
@@ -231,7 +249,7 @@ export default async function AdvocateProfilePage({
               <div className="rounded-3xl border border-cobalt-900/10 bg-white p-7 shadow-sm">
                 <h2 className="font-display text-2xl font-extrabold text-cobalt-950 flex items-center gap-2 mb-5">
                   <Film className="h-6 w-6 text-coral-500" />
-                  <span>Published Videos & Stories</span>
+                  <span>Published Videos &amp; Stories</span>
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {relatedMedia.map((m) => (
@@ -258,6 +276,72 @@ export default async function AdvocateProfilePage({
                 </div>
               </div>
             )}
+
+            {/* Tagged Community Events */}
+            {relatedEvents.length > 0 && (
+              <div className="rounded-3xl border border-cobalt-900/10 bg-white p-7 shadow-sm">
+                <h2 className="font-display text-2xl font-extrabold text-cobalt-950 flex items-center gap-2 mb-5">
+                  <Calendar className="h-6 w-6 text-cobalt-600" />
+                  <span>Community Events &amp; Activities</span>
+                </h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {relatedEvents.map((ev) => (
+                    <Link
+                      key={ev.id}
+                      href={`/events/${ev.slug}`}
+                      className="group rounded-2xl border border-cobalt-900/10 bg-canvas p-4 hover:shadow-md transition-all"
+                    >
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-teal-600">
+                        {ev.category} · {formatDate(ev.start_date)}
+                      </p>
+                      <p className="mt-1 font-display text-sm font-extrabold text-cobalt-950 group-hover:text-cobalt-600">
+                        {ev.title}
+                      </p>
+                      <p className="mt-1 text-xs text-cobalt-900/70 line-clamp-2">{ev.summary}</p>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Tagged Field Photo Galleries */}
+            {relatedGalleries.length > 0 && (
+              <div className="rounded-3xl border border-cobalt-900/10 bg-white p-7 shadow-sm">
+                <h2 className="font-display text-2xl font-extrabold text-cobalt-950 flex items-center gap-2 mb-5">
+                  <Camera className="h-6 w-6 text-sun-500" />
+                  <span>Field Photo Galleries</span>
+                </h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {relatedGalleries.map((gal) => (
+                    <Link
+                      key={gal.id}
+                      href={`/media#gallery-${gal.slug}`}
+                      className="group overflow-hidden rounded-2xl border border-cobalt-900/10 bg-canvas hover:shadow-md transition-all"
+                    >
+                      <img
+                        src={gal.photos[0]?.url || "/images/borno-sunrise.jpg"}
+                        alt={gal.title}
+                        className="h-36 w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-teal-600">
+                          {gal.photos.length} photos · {formatDate(gal.event_date)}
+                        </p>
+                        <p className="mt-1 font-display text-sm font-bold text-cobalt-950 group-hover:text-cobalt-600">
+                          {gal.title}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <ShareBar
+              title={`${advocate.full_name} — ${advocate.position}`}
+              text={`Officially verified WE RISE VOICES advocate representing ${advocate.lga_name}, ${advocate.state}.`}
+              path={`/advocates/${advocate.slug}`}
+            />
           </div>
 
           {/* Right Column: Official Advocate QR Code & Verification Card */}

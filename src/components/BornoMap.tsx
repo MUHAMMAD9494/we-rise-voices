@@ -154,6 +154,21 @@ export function BornoMap({
     setSelectedLgaId(id);
     const found = lgaById.get(id);
     if (found && onSelectLga) onSelectLga(found);
+    // Privacy-friendly aggregate LGA exploration count (session-deduplicated)
+    try {
+      const k = `wrv_lga_${id}`;
+      if (!window.sessionStorage.getItem(k)) {
+        window.sessionStorage.setItem(k, "1");
+        fetch("/api/analytics/event", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "lga_view", lga_id: id }),
+          keepalive: true,
+        }).catch(() => undefined);
+      }
+    } catch {
+      /* ignore */
+    }
   };
 
   const handleStateClick = (id: string, fromMapPolygon = false) => {
@@ -179,9 +194,9 @@ export function BornoMap({
           >
             {(
               [
-                { id: "borno", label: "Borno State", short: "Borno", sub: "27 LGAs", icon: MapPin },
-                { id: "northeast", label: "North-East", short: "North-East", sub: "6 States", icon: Layers },
-                { id: "national", label: "National View", short: "National", sub: "36 + FCT", icon: Globe2 },
+                { id: "borno", label: t("map.level.borno"), short: t("map.level.borno"), sub: "27 LGAs", icon: MapPin },
+                { id: "northeast", label: t("map.level.northeast"), short: t("map.level.northeast"), sub: "6 States", icon: Layers },
+                { id: "national", label: t("map.level.national"), short: t("map.level.national"), sub: "36 + FCT", icon: Globe2 },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;

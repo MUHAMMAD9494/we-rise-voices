@@ -21,6 +21,8 @@ interface Props {
 const emptyMedia = (cat: string) => ({
   title: "",
   description: "",
+  summary_ha: "",
+  summary_kr: "",
   thumbnail_url: "",
   video_url: "",
   category: cat,
@@ -60,6 +62,8 @@ export function MediaManager({
     setForm({
       title: m.title,
       description: m.description,
+      summary_ha: m.summary_ha ?? "",
+      summary_kr: m.summary_kr ?? "",
       thumbnail_url: m.thumbnail_url ?? "",
       video_url: m.video_url,
       category: m.category,
@@ -265,6 +269,33 @@ export function MediaManager({
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2.5 text-sm"
               />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Summary — Hausa (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.summary_ha}
+                  onChange={(e) => setForm({ ...form, summary_ha: e.target.value })}
+                  placeholder="Takaitaccen bayani da Hausa…"
+                  className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Summary — Kanuri (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.summary_kr}
+                  onChange={(e) => setForm({ ...form, summary_kr: e.target.value })}
+                  placeholder="Bayan Kanuri…"
+                  className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+              </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">

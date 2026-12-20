@@ -16,13 +16,27 @@ import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { Reveal } from "@/components/Motion";
 import { ExecutiveDirectorQrCard } from "@/components/ExecutiveDirectorQrCard";
 import { QrVerifiedBanner } from "@/components/QrVerifiedBanner";
+import { ShareBar } from "@/components/ShareBar";
 import { getExecutiveDirector, getSettings } from "@/lib/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   const ed = await getExecutiveDirector();
+  const title = `${ed.designation} — Leadership Profile`;
+  const description = `Read the welcome message, leadership philosophy, vision, and biography of ${ed.full_name}, ${ed.designation}.`;
   return {
-    title: `${ed.designation} — Leadership Profile`,
-    description: `Read the welcome message, leadership philosophy, vision, and biography of the ${ed.designation}.`,
+    title,
+    description,
+    openGraph: {
+      title: `${ed.full_name} — ${ed.designation}`,
+      description,
+      images: [{ url: "/api/og?type=ed", width: 1200, height: 630, alt: ed.designation }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${ed.full_name} — ${ed.designation}`,
+      description,
+      images: ["/api/og?type=ed"],
+    },
   };
 }
 
@@ -246,6 +260,12 @@ export default async function ExecutiveDirectorPage() {
                 designation: director.designation,
                 photo_url: director.photo_url,
               }}
+            />
+
+            <ShareBar
+              title={`${director.full_name} — ${director.designation}`}
+              text="Read the personal welcome message and leadership vision of WE RISE VOICES."
+              path="/about/executive-director"
             />
 
             <div className="rounded-3xl border border-cobalt-900/10 bg-white p-6 shadow-sm flex flex-col gap-3">

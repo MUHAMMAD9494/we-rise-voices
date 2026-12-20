@@ -45,10 +45,10 @@ export async function generateMetadata(): Promise<Metadata> {
       description: seo.default_description,
       images: [
         {
-          url: settings.hero.background_image || "/images/hero-voices.jpg",
-          width: 1344,
-          height: 756,
-          alt: "WE RISE VOICES youth advocates in Borno State",
+          url: "/api/og?type=home",
+          width: 1200,
+          height: 630,
+          alt: "WE RISE VOICES — From Local Voices to Global Impact",
         },
       ],
     },
@@ -56,7 +56,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: `${seo.site_title} — From Local Voices to Global Impact`,
       description: seo.default_description,
-      images: [settings.hero.background_image || "/images/hero-voices.jpg"],
+      images: ["/api/og?type=home"],
     },
     icons: {
       icon: "/brand/wrv-emblem-light.png",

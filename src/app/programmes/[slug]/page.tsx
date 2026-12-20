@@ -13,6 +13,7 @@ import {
   Target,
 } from "lucide-react";
 import { PublicShell, SampleBadge } from "@/components/PublicShell";
+import { ShareBar } from "@/components/ShareBar";
 import {
   getLgaNames,
   getPublicMedia,
@@ -31,9 +32,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const prg = await getPublicProgramme(slug);
   if (!prg) return { title: "Programme Not Found" };
+  const ogUrl = `/api/og?type=programme&slug=${encodeURIComponent(prg.slug)}`;
+  const description = prg.tagline || prg.description.slice(0, 160);
   return {
     title: prg.name,
-    description: prg.tagline || prg.description.slice(0, 160),
+    description,
+    openGraph: {
+      title: `${prg.name} | WE RISE VOICES`,
+      description,
+      images: [{ url: ogUrl, width: 1200, height: 630, alt: prg.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${prg.name} | WE RISE VOICES`,
+      description,
+      images: [ogUrl],
+    },
   };
 }
 
@@ -219,6 +233,12 @@ export default async function ProgrammeDetailPage({
                 </div>
               </div>
             )}
+
+            <ShareBar
+              title={`${programme.name} — WE RISE VOICES`}
+              text={programme.tagline || programme.description.slice(0, 120)}
+              path={`/programmes/${programme.slug}`}
+            />
           </div>
 
           <aside className="lg:col-span-4 space-y-6">

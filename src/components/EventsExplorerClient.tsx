@@ -6,10 +6,18 @@ import { ArrowRight, Calendar, MapPin, Users } from "lucide-react";
 import type { PublicEvent } from "@/lib/queries";
 import { EVENT_STATUS_LABELS } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 export function EventsExplorerClient({ events }: { events: PublicEvent[] }) {
+  const { locale, t } = useI18n();
   const [tab, setTab] = useState<"all" | "upcoming" | "past">("all");
   const [category, setCategory] = useState("");
+
+  const localizedSummary = (ev: PublicEvent) => {
+    if (locale === "ha" && ev.summary_ha?.trim()) return ev.summary_ha;
+    if (locale === "kr" && ev.summary_kr?.trim()) return ev.summary_kr;
+    return ev.summary;
+  };
 
   const categories = useMemo(
     () => Array.from(new Set(events.map((e) => e.category))).sort(),
@@ -34,17 +42,17 @@ export function EventsExplorerClient({ events }: { events: PublicEvent[] }) {
           <Calendar className="h-7 w-7" />
         </span>
         <h2 className="font-display text-2xl font-extrabold text-cobalt-950">
-          Community Events &amp; Dialogues Schedule
+          {t("events.emptyTitle")}
         </h2>
         <p className="mx-auto max-w-xl text-sm leading-relaxed text-cobalt-900/70">
-          Upcoming town halls, youth advocacy workshops, and community dialogues across Borno State will be published here as soon as dates are confirmed. Interested in co-hosting or attending an event?
+          {t("events.emptyDesc")}
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Link
             href="/join"
             className="rounded-full bg-cobalt-700 px-6 py-2.5 text-xs font-extrabold text-white hover:bg-cobalt-600"
           >
-            Become an Advocate
+            {t("nav.join")}
           </Link>
           <Link
             href="/contact"
@@ -63,9 +71,9 @@ export function EventsExplorerClient({ events }: { events: PublicEvent[] }) {
         <div className="inline-flex rounded-full border border-cobalt-900/12 bg-white p-1 shadow-sm">
           {(
             [
-              ["all", "All Events"],
-              ["upcoming", "Upcoming"],
-              ["past", "Past & Completed"],
+              ["all", t("events.all")],
+              ["upcoming", t("events.upcoming")],
+              ["past", t("events.past")],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -88,7 +96,7 @@ export function EventsExplorerClient({ events }: { events: PublicEvent[] }) {
             aria-label="Filter events by category"
             className="rounded-full border border-cobalt-900/15 bg-white px-4 py-2 text-xs font-bold text-cobalt-900"
           >
-            <option value="">All Categories</option>
+            <option value="">{t("events.allCategories")}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -149,7 +157,7 @@ export function EventsExplorerClient({ events }: { events: PublicEvent[] }) {
                   {ev.title}
                 </h2>
                 <p className="mt-2 line-clamp-2 flex-1 text-xs leading-relaxed text-cobalt-900/70">
-                  {ev.summary}
+                  {localizedSummary(ev)}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-cobalt-900/10 pt-3 text-[11px] text-cobalt-900/65">
                   <span className="inline-flex items-center gap-1 truncate max-w-[65%]">

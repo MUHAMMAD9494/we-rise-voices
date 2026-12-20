@@ -3,8 +3,11 @@ import type { Metadata } from "next";
 import { Film } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
 import { MediaCentreClient } from "@/components/MediaCentreClient";
+import { FieldGalleriesSection } from "@/components/FieldGalleriesSection";
+import { WhatsAppChannelBanner } from "@/components/WhatsAppChannelBanner";
 import {
   getLgaNames,
+  getPublicGalleries,
   getPublicMedia,
   getPublicProgrammes,
   getSettings,
@@ -22,11 +25,12 @@ export default async function MediaPage({
   searchParams: Promise<{ item?: string }>;
 }) {
   const sp = await searchParams;
-  const [settings, media, programmes, lgaNames] = await Promise.all([
+  const [settings, media, programmes, lgaNames, galleries] = await Promise.all([
     getSettings(),
     getPublicMedia(),
     getPublicProgrammes(),
     getLgaNames(),
+    getPublicGalleries(),
   ]);
 
   const programmeNames = Object.fromEntries(
@@ -51,7 +55,7 @@ export default async function MediaPage({
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 space-y-12">
         <MediaCentreClient
           items={media}
           categories={settings.media_categories}
@@ -60,6 +64,8 @@ export default async function MediaPage({
           initialSlug={sp.item}
           showSampleBadges={settings.show_sample_badges}
         />
+        <FieldGalleriesSection galleries={galleries} />
+        <WhatsAppChannelBanner config={settings.whatsapp} />
       </section>
     </PublicShell>
   );

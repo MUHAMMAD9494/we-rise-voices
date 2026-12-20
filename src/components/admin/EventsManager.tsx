@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Calendar, MapPin, Pencil, Plus, Trash2, Users, X } from "lucide-react";
-import type { CommunityEvent, EventStatus, Lga, StateRecord } from "@/lib/types";
+import type { Advocate, CommunityEvent, EventStatus, Lga, StateRecord } from "@/lib/types";
 import { EVENT_CATEGORIES, EVENT_STATUS_LABELS } from "@/lib/types";
 import { ImageUploadField } from "./ImageUploadField";
 import { formatDate } from "@/lib/utils";
@@ -11,6 +11,7 @@ interface Props {
   events: CommunityEvent[];
   lgas: Lga[];
   states: StateRecord[];
+  advocates: Advocate[];
   canWrite: boolean;
   onRefresh: () => Promise<void>;
 }
@@ -18,6 +19,8 @@ interface Props {
 const emptyEvent = () => ({
   title: "",
   summary: "",
+  summary_ha: "",
+  summary_kr: "",
   description: "",
   category: EVENT_CATEGORIES[0] as string,
   start_date: new Date().toISOString().slice(0, 10),
@@ -31,9 +34,10 @@ const emptyEvent = () => ({
   attendance_count: "",
   status: "upcoming" as EventStatus,
   is_published: true,
+  advocate_ids: [] as string[],
 });
 
-export function EventsManager({ events, lgas, states, canWrite, onRefresh }: Props) {
+export function EventsManager({ events, lgas, states, advocates, canWrite, onRefresh }: Props) {
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
   const [form, setForm] = useState(emptyEvent());
   const [saving, setSaving] = useState(false);
@@ -51,6 +55,8 @@ export function EventsManager({ events, lgas, states, canWrite, onRefresh }: Pro
     setForm({
       title: ev.title,
       summary: ev.summary,
+      summary_ha: ev.summary_ha ?? "",
+      summary_kr: ev.summary_kr ?? "",
       description: ev.description,
       category: ev.category,
       start_date: ev.start_date.slice(0, 10),
@@ -64,6 +70,7 @@ export function EventsManager({ events, lgas, states, canWrite, onRefresh }: Pro
       attendance_count: ev.attendance_count === null ? "" : String(ev.attendance_count),
       status: ev.status,
       is_published: ev.is_published,
+      advocate_ids: ev.advocate_ids ?? [],
     });
     setError(null);
     setEditingId(ev.id);
@@ -381,7 +388,7 @@ export function EventsManager({ events, lgas, states, canWrite, onRefresh }: Pro
             />
 
             <div>
-              <label className="block text-xs font-bold text-cobalt-900 mb-1">Short Summary *</label>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">Short Summary (English) *</label>
               <textarea
                 required
                 rows={2}
@@ -390,6 +397,65 @@ export function EventsManager({ events, lgas, states, canWrite, onRefresh }: Pro
                 className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-sm"
               />
             </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Summary — Hausa (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.summary_ha}
+                  onChange={(e) => setForm({ ...form, summary_ha: e.target.value })}
+                  placeholder="Takaitaccen bayanin taron da Hausa…"
+                  className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Summary — Kanuri (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.summary_kr}
+                  onChange={(e) => setForm({ ...form, summary_kr: e.target.value })}
+                  placeholder="Bayan Kanuri…"
+                  className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            {advocates.length > 0 && (
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1.5">
+                  Tagged Advocates (links this event automatically onto their public profile)
+                </label>
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto rounded-xl border border-cobalt-900/10 bg-canvas p-2.5">
+                  {advocates.map((a) => {
+                    const checked = form.advocate_ids.includes(a.id);
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            advocate_ids: checked
+                              ? form.advocate_ids.filter((x) => x !== a.id)
+                              : [...form.advocate_ids, a.id],
+                          })
+                        }
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                          checked ? "bg-cobalt-700 text-white" : "bg-white text-cobalt-900 border border-cobalt-900/12"
+                        }`}
+                      >
+                        {a.full_name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-bold text-cobalt-900 mb-1">Full Event Details / Agenda</label>

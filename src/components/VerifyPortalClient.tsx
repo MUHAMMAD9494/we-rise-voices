@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { CredentialVerification } from "@/lib/queries";
 import { AdvocateAvatar } from "./AdvocateAvatar";
+import { useI18n } from "@/lib/i18n";
 
 export function VerifyPortalClient({
   initialCode = "",
@@ -23,6 +24,7 @@ export function VerifyPortalClient({
   initialCode?: string;
   initialResult?: CredentialVerification | null;
 }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState(initialCode);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<CredentialVerification | null>(initialResult);
@@ -56,7 +58,7 @@ export function VerifyPortalClient({
         className="rounded-3xl border border-cobalt-900/12 bg-white p-6 sm:p-8 shadow-lg space-y-4"
       >
         <label htmlFor="wrv-verify-code" className="block text-xs font-extrabold uppercase tracking-wider text-cobalt-800">
-          Enter Official WE RISE VOICES Credential Code
+          {t("verify.label")}
         </label>
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
@@ -67,7 +69,7 @@ export function VerifyPortalClient({
               required
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. WRV-BO-0015 or WRV-ED-0001"
+              placeholder={t("verify.placeholder")}
               className="w-full rounded-2xl border border-cobalt-900/15 bg-canvas pl-11 pr-4 py-3.5 font-mono text-sm font-bold text-cobalt-950 uppercase placeholder:normal-case placeholder:font-sans focus:border-cobalt-600 focus:bg-white focus:outline-none"
             />
           </div>
@@ -77,7 +79,7 @@ export function VerifyPortalClient({
             className="inline-flex items-center justify-center gap-2 rounded-2xl bg-cobalt-700 px-6 py-3.5 text-sm font-extrabold text-white shadow hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer shrink-0"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-            <span>{loading ? "Checking…" : "Verify ID"}</span>
+            <span>{loading ? t("verify.checking") : t("verify.button")}</span>
           </button>
         </div>
         <p className="text-xs text-cobalt-900/60">
@@ -125,14 +127,14 @@ export function VerifyPortalClient({
               )}
               <span className="font-display text-sm sm:text-base font-extrabold uppercase tracking-wide">
                 {result.verified
-                  ? "Officially Verified — Active"
+                  ? t("verify.verifiedActive")
                   : result.status === "alumni"
-                  ? "Verified Alumni Credential"
+                  ? t("verify.verifiedAlumni")
                   : result.status === "revoked"
-                  ? "Credential Withheld / Not Active"
+                  ? t("verify.withheld")
                   : result.status === "inactive"
-                  ? "Credential Inactive"
-                  : "No Active Credential Found"}
+                  ? t("verify.inactive")
+                  : t("verify.notFound")}
               </span>
             </div>
             {result.code && (
@@ -174,14 +176,14 @@ export function VerifyPortalClient({
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cobalt-900/10 pt-4">
               <span className="text-[11px] text-cobalt-900/55">
-                Checked live against the WE RISE VOICES official register
+                {t("verify.checkedLive")}
               </span>
               {result.profile_url ? (
                 <Link
                   href={result.profile_url}
                   className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600"
                 >
-                  <span>View Official Profile</span>
+                  <span>{t("verify.viewProfile")}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               ) : (

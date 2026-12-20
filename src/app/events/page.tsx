@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Calendar } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
 import { EventsExplorerClient } from "@/components/EventsExplorerClient";
+import { WhatsAppChannelBanner } from "@/components/WhatsAppChannelBanner";
 import { getPublicEvents, getSettings } from "@/lib/queries";
 
 export const metadata: Metadata = {
@@ -32,8 +33,9 @@ export default async function EventsPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
         <EventsExplorerClient events={events} />
+        <WhatsAppChannelBanner config={settings.whatsapp} />
       </section>
     </PublicShell>
   );

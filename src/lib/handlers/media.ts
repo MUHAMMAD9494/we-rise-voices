@@ -40,10 +40,12 @@ export const mediaCrud = makeCollectionHandlers<
       programme_id: input.programme_id,
       lga_id: input.lga_id,
       advocate_ids: input.advocate_ids,
+      summary_ha: input.summary_ha ?? "",
+      summary_kr: input.summary_kr ?? "",
       featured: input.featured,
       is_published: input.is_published,
       is_sample: false,
     };
   },
-  revalidate: ["/", "/media", "/programmes"],
+  revalidate: ["/", "/media", "/programmes", "/advocates"],
 });

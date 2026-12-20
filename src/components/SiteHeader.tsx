@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/programmes", key: "nav.programmes" },
   { href: "/events", key: "nav.events" },
   { href: "/media", key: "nav.media" },
+  { href: "/resources", key: "nav.resources" },
   { href: "/partners", key: "nav.partners" },
   { href: "/contact", key: "nav.contact" },
 ];
