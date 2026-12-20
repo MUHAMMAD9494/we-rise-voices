@@ -319,7 +319,9 @@ export async function GET(req: Request) {
       width: 1200,
       height: 630,
       headers: {
-        "Cache-Control": "public, max-age=300, s-maxage=300",
+        "Cache-Control": "public, max-age=60",
+        "Netlify-CDN-Cache-Control": "no-store",
+        "Netlify-Vary": "query",
       },
     }
   );
