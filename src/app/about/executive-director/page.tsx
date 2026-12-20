@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { Reveal } from "@/components/Motion";
+import { ExecutiveDirectorQrCard } from "@/components/ExecutiveDirectorQrCard";
 import { getExecutiveDirector, getSettings } from "@/lib/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -228,6 +229,14 @@ export default async function ExecutiveDirectorPage() {
                 <p className="text-xs font-semibold text-teal-300">{director.designation}</p>
               </div>
             </div>
+
+            <ExecutiveDirectorQrCard
+              director={{
+                full_name: director.full_name,
+                designation: director.designation,
+                photo_url: director.photo_url,
+              }}
+            />
 
             <div className="rounded-3xl border border-cobalt-900/10 bg-white p-6 shadow-sm flex flex-col gap-3">
               <p className="font-display text-base font-extrabold text-cobalt-950">

@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, ExternalLink, Save, Sparkles } from "lucide-react";
+import { Check, Download, ExternalLink, QrCode, Save, Sparkles } from "lucide-react";
 import type { ExecutiveDirectorProfile } from "@/lib/types";
+import { ExecutiveDirectorQrCard } from "@/components/ExecutiveDirectorQrCard";
 import { ImageUploadField } from "./ImageUploadField";
 
 interface Props {
@@ -95,6 +96,14 @@ export function ExecutiveDirectorManager({ director, canWrite, onRefresh }: Prop
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <ExecutiveDirectorQrCard
+            compact
+            director={{
+              full_name: form.full_name,
+              designation: form.designation,
+              photo_url: form.photo_url || null,
+            }}
+          />
           <Link
             href="/about/executive-director"
             target="_blank"
@@ -127,6 +136,44 @@ export function ExecutiveDirectorManager({ director, canWrite, onRefresh }: Prop
           {err}
         </div>
       )}
+
+      {/* Executive Director Official ID Card QR Code Banner */}
+      <div className="rounded-2xl border border-cobalt-600/20 bg-white p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <img
+            src="/api/executive-director/qr?format=png"
+            alt="Executive Director scannable QR code"
+            className="h-20 w-20 rounded-xl border border-cobalt-900/12 bg-white p-1 shrink-0"
+          />
+          <div className="space-y-1">
+            <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-cobalt-800">
+              <QrCode className="h-4 w-4 text-cobalt-600" />
+              <span>Executive Director ID Card QR Code (WRV-ED-0001)</span>
+            </p>
+            <p className="text-xs text-cobalt-900/70">
+              Permanent scannable QR code for the Executive Director&apos;s physical ID card. Editing the portrait, name, or biography never changes this QR code.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <a
+            href="/api/executive-director/qr?format=svg&download=1"
+            download
+            className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Download SVG</span>
+          </a>
+          <a
+            href="/api/executive-director/qr?format=png&download=1"
+            download
+            className="inline-flex items-center gap-1.5 rounded-full border border-cobalt-600/25 bg-cobalt-50 px-4 py-2 text-xs font-bold text-cobalt-800 hover:bg-cobalt-100"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Download PNG</span>
+          </a>
+        </div>
+      </div>
 
       {/* Welcome Popup Visibility & Frequency Controls */}
       <div className="rounded-2xl border border-sun-400/50 bg-sun-50/70 p-5 space-y-4">
