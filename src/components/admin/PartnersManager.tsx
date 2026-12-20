@@ -30,6 +30,7 @@ export function PartnersManager({ partners, canWrite, onRefresh }: Props) {
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
   const [form, setForm] = useState(emptyPartner());
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const openNew = () => {
@@ -218,6 +219,7 @@ export function PartnersManager({ partners, canWrite, onRefresh }: Props) {
               folder="partners"
               value={form.logo_url}
               onChange={(logo_url) => setForm({ ...form, logo_url })}
+              onUploadingChange={setUploadingPhoto}
             />
 
             <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-950 cursor-pointer">
@@ -304,10 +306,10 @@ export function PartnersManager({ partners, canWrite, onRefresh }: Props) {
               </button>
               <button
                 type="submit"
-                disabled={saving}
-                className="rounded-full bg-cobalt-700 px-6 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 cursor-pointer"
+                disabled={saving || uploadingPhoto}
+                className="rounded-full bg-cobalt-700 px-6 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer"
               >
-                {saving ? "Saving…" : "Save Partner"}
+                {uploadingPhoto ? "Uploading photo…" : saving ? "Saving…" : "Save Partner"}
               </button>
             </div>
           </form>

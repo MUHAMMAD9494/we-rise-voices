@@ -32,6 +32,7 @@ export function ExecutiveDirectorManager({ director, canWrite, onRefresh }: Prop
   });
 
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -105,11 +106,11 @@ export function ExecutiveDirectorManager({ director, canWrite, onRefresh }: Prop
           {canWrite && (
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingPhoto}
               className="inline-flex items-center gap-2 rounded-full bg-cobalt-700 px-6 py-2.5 text-xs font-extrabold text-white shadow hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer"
             >
               <Save className="h-4 w-4" />
-              <span>{saving ? "Saving…" : "Save Changes"}</span>
+              <span>{uploadingPhoto ? "Uploading photo…" : saving ? "Saving…" : "Save Changes"}</span>
             </button>
           )}
         </div>
@@ -232,7 +233,8 @@ export function ExecutiveDirectorManager({ director, canWrite, onRefresh }: Prop
           disabled={!canWrite}
           value={form.photo_url}
           onChange={(photo_url) => setForm({ ...form, photo_url })}
-          hint="Recommended: dignified vertical portrait (4:5 ratio, JPG/PNG/WebP, max 5 MB)."
+          onUploadingChange={setUploadingPhoto}
+          hint="Recommended: dignified vertical portrait (4:5 ratio, JPG/PNG/WebP — auto-optimized on upload)."
         />
 
         <div>
@@ -348,6 +350,19 @@ export function ExecutiveDirectorManager({ director, canWrite, onRefresh }: Prop
           />
         </div>
       </fieldset>
+
+      {canWrite && (
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving || uploadingPhoto}
+            className="inline-flex items-center gap-2 rounded-full bg-cobalt-700 px-6 py-2.5 text-xs font-extrabold text-white shadow hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer"
+          >
+            <Save className="h-4 w-4" />
+            <span>{uploadingPhoto ? "Uploading photo…" : saving ? "Saving…" : "Save Changes"}</span>
+          </button>
+        </div>
+      )}
     </form>
   );
 }

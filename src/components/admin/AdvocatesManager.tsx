@@ -144,6 +144,7 @@ export function AdvocatesManager({
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
   const [form, setForm] = useState<AdvocateFormState>(emptyForm("maiduguri"));
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [qrAdvocate, setQrAdvocate] = useState<Advocate | null>(null);
 
@@ -584,7 +585,8 @@ export function AdvocatesManager({
               folder="advocates"
               value={form.photo_url}
               onChange={(photo_url) => setForm({ ...form, photo_url })}
-              hint="JPG, PNG or WebP (max 5 MB). Photo is only displayed publicly when approved below."
+              onUploadingChange={setUploadingPhoto}
+              hint="Any JPG, PNG or WebP photo (auto-optimized on upload). Displayed publicly when approved below."
             />
 
             <div>
@@ -748,10 +750,10 @@ export function AdvocatesManager({
               </button>
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || uploadingPhoto}
                 className="rounded-full bg-cobalt-700 px-6 py-2.5 text-xs font-extrabold text-white shadow hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer"
               >
-                {saving ? "Saving…" : "Save Advocate"}
+                {uploadingPhoto ? "Uploading photo…" : saving ? "Saving…" : "Save Advocate"}
               </button>
             </div>
           </form>

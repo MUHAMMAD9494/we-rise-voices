@@ -30,55 +30,61 @@ export function ContentAndStatsManager({
 }: Props) {
   const [draft, setDraft] = useState<SiteSettings>(() => structuredClone(settings));
   const [statDraft, setStatDraft] = useState<Stat[]>(() => structuredClone(stats));
-  const [savingStats, setSavingStats] = useState(false);
-  const [savingContent, setSavingContent] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [systemBusy, setSystemBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const saveStats = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingStats(true);
-    setMsg(null);
-    setErr(null);
-    try {
-      const res = await fetch("/api/admin/stats", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(statDraft),
-      });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setErr(json.error || "Failed to save statistics.");
-        return;
-      }
-      await onRefresh();
-      setMsg("Impact statistics updated on the public homepage.");
-    } finally {
-      setSavingStats(false);
-    }
+  const updateDraft = (next: SiteSettings) => {
+    setDraft(next);
+    setDirty(true);
+  };
+  const updateStats = (next: Stat[]) => {
+    setStatDraft(next);
+    setDirty(true);
   };
 
-  const saveContent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingContent(true);
+  /** Saves BOTH statistics and website content/hero settings together so no changes are ever missed. */
+  const saveAll = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (uploadingPhoto) return;
+    setSaving(true);
     setMsg(null);
     setErr(null);
     try {
-      const res = await fetch("/api/admin/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draft),
-      });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setErr(json.error || "Failed to save website content.");
-        return;
+      if (canWriteStats) {
+        const res = await fetch("/api/admin/stats", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(statDraft),
+        });
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) {
+          setErr(json.error || "Failed to save statistics.");
+          return;
+        }
+      }
+      if (canWriteContent) {
+        const res = await fetch("/api/admin/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(draft),
+        });
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) {
+          setErr(json.error || "Failed to save website content.");
+          return;
+        }
       }
       await onRefresh();
-      setMsg("Website content and configuration saved.");
+      setDirty(false);
+      setMsg("All website content, hero photograph, and statistics saved to the live site.");
+    } catch {
+      setErr("Network error while saving. Please try again.");
     } finally {
-      setSavingContent(false);
+      setSaving(false);
     }
   };
 
@@ -136,9 +142,26 @@ export function ContentAndStatsManager({
         </div>
       )}
 
+      {dirty && !saving && (
+        <div className="sticky top-3 z-20 rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 text-xs font-bold text-amber-950 shadow-md flex flex-wrap items-center justify-between gap-3">
+          <span>You have unsaved changes (including any newly uploaded image).</span>
+          {(canWriteContent || canWriteStats) && (
+            <button
+              type="button"
+              disabled={saving || uploadingPhoto}
+              onClick={() => void saveAll()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-5 py-2 text-xs font-extrabold text-white shadow hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{uploadingPhoto ? "Uploading photo…" : "Save All Changes"}</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 1. Impact Statistics Manager */}
       <form
-        onSubmit={saveStats}
+        onSubmit={saveAll}
         className="rounded-2xl border border-cobalt-900/10 bg-white p-6 shadow-sm space-y-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cobalt-900/10 pb-3">
@@ -150,14 +173,14 @@ export function ContentAndStatsManager({
               Leave manual figures empty to show &ldquo;—&rdquo; until verified data is ready.
             </p>
           </div>
-          {canWriteStats && (
+          {(canWriteStats || canWriteContent) && (
             <button
               type="submit"
-              disabled={savingStats}
-              className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 cursor-pointer"
+              disabled={saving || uploadingPhoto}
+              className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" />
-              <span>{savingStats ? "Saving…" : "Save Statistics"}</span>
+              <span>{uploadingPhoto ? "Uploading…" : saving ? "Saving…" : "Save All Changes"}</span>
             </button>
           )}
         </div>
@@ -174,7 +197,7 @@ export function ContentAndStatsManager({
                     onChange={(e) => {
                       const next = [...statDraft];
                       next[idx] = { ...st, label: e.target.value };
-                      setStatDraft(next);
+                      updateStats(next);
                     }}
                     className="font-display text-sm font-extrabold text-cobalt-950 bg-transparent border-b border-cobalt-900/15 focus:border-cobalt-600 focus:outline-none"
                   />
@@ -194,7 +217,7 @@ export function ContentAndStatsManager({
                       onChange={(e) => {
                         const next = [...statDraft];
                         next[idx] = { ...st, source: e.target.value as StatSource };
-                        setStatDraft(next);
+                        updateStats(next);
                       }}
                       className="w-full rounded-lg border border-cobalt-900/15 bg-white px-2.5 py-1.5 text-xs"
                     >
@@ -215,7 +238,7 @@ export function ContentAndStatsManager({
                       onChange={(e) => {
                         const next = [...statDraft];
                         next[idx] = { ...st, suffix: e.target.value };
-                        setStatDraft(next);
+                        updateStats(next);
                       }}
                       placeholder="+, /27"
                       className="w-full rounded-lg border border-cobalt-900/15 bg-white px-2.5 py-1.5 text-xs"
@@ -239,7 +262,7 @@ export function ContentAndStatsManager({
                           ...st,
                           value: e.target.value === "" ? null : Math.max(0, Number(e.target.value)),
                         };
-                        setStatDraft(next);
+                        updateStats(next);
                       }}
                       placeholder="Enter verified number"
                       className="w-full rounded-lg border border-cobalt-900/15 bg-white px-3 py-1.5 text-xs"
@@ -255,7 +278,7 @@ export function ContentAndStatsManager({
                     onChange={(e) => {
                       const next = [...statDraft];
                       next[idx] = { ...st, visible: e.target.checked };
-                      setStatDraft(next);
+                      updateStats(next);
                     }}
                   />
                   Show on homepage
@@ -268,21 +291,21 @@ export function ContentAndStatsManager({
 
       {/* 2. Site Content, Mission/Vision, Contact & Support Editor */}
       <form
-        onSubmit={saveContent}
+        onSubmit={saveAll}
         className="rounded-2xl border border-cobalt-900/10 bg-white p-6 shadow-sm space-y-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cobalt-900/10 pb-3">
           <h3 className="font-display text-lg font-extrabold text-cobalt-950">
             Homepage, About, Contact & Support Content
           </h3>
-          {canWriteContent && (
+          {(canWriteContent || canWriteStats) && (
             <button
               type="submit"
-              disabled={savingContent}
-              className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 cursor-pointer"
+              disabled={saving || uploadingPhoto}
+              className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-5 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" />
-              <span>{savingContent ? "Saving…" : "Save Website Content"}</span>
+              <span>{uploadingPhoto ? "Uploading…" : saving ? "Saving…" : "Save Website Content"}</span>
             </button>
           )}
         </div>
@@ -297,7 +320,7 @@ export function ContentAndStatsManager({
               <label className="block text-xs font-bold text-cobalt-900 mb-1">Headline Start</label>
               <input
                 value={draft.hero.headline}
-                onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, headline: e.target.value } })}
+                onChange={(e) => updateDraft({ ...draft, hero: { ...draft.hero, headline: e.target.value } })}
                 className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-sm"
               />
             </div>
@@ -305,7 +328,7 @@ export function ContentAndStatsManager({
               <label className="block text-xs font-bold text-cobalt-900 mb-1">Headline Accent (Gold Italic)</label>
               <input
                 value={draft.hero.headline_accent}
-                onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, headline_accent: e.target.value } })}
+                onChange={(e) => updateDraft({ ...draft, hero: { ...draft.hero, headline_accent: e.target.value } })}
                 className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-sm"
               />
             </div>
@@ -315,7 +338,7 @@ export function ContentAndStatsManager({
             <textarea
               rows={2}
               value={draft.hero.description}
-              onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, description: e.target.value } })}
+              onChange={(e) => updateDraft({ ...draft, hero: { ...draft.hero, description: e.target.value } })}
               className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-sm"
             />
           </div>
@@ -324,7 +347,8 @@ export function ContentAndStatsManager({
             folder="hero"
             disabled={!canWriteContent}
             value={draft.hero.background_image}
-            onChange={(background_image) => setDraft({ ...draft, hero: { ...draft.hero, background_image } })}
+            onChange={(background_image) => updateDraft({ ...draft, hero: { ...draft.hero, background_image } })}
+            onUploadingChange={setUploadingPhoto}
           />
           <div>
             <label className="block text-xs font-bold text-cobalt-900 mb-1">
@@ -333,7 +357,7 @@ export function ContentAndStatsManager({
             <input
               type="url"
               value={draft.hero.background_video_url}
-              onChange={(e) => setDraft({ ...draft, hero: { ...draft.hero, background_video_url: e.target.value } })}
+              onChange={(e) => updateDraft({ ...draft, hero: { ...draft.hero, background_video_url: e.target.value } })}
               placeholder="Leave blank to use Hero Background Photograph"
               className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-sm"
             />
@@ -351,7 +375,7 @@ export function ContentAndStatsManager({
               <textarea
                 rows={3}
                 value={draft.mission}
-                onChange={(e) => setDraft({ ...draft, mission: e.target.value })}
+                onChange={(e) => updateDraft({ ...draft, mission: e.target.value })}
                 className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-xs"
               />
             </div>
@@ -360,7 +384,7 @@ export function ContentAndStatsManager({
               <textarea
                 rows={3}
                 value={draft.vision}
-                onChange={(e) => setDraft({ ...draft, vision: e.target.value })}
+                onChange={(e) => updateDraft({ ...draft, vision: e.target.value })}
                 className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-xs"
               />
             </div>
@@ -370,7 +394,7 @@ export function ContentAndStatsManager({
               <label className="block text-xs font-bold text-cobalt-900 mb-1">Philosophy Headline</label>
               <input
                 value={draft.philosophy.title}
-                onChange={(e) => setDraft({ ...draft, philosophy: { ...draft.philosophy, title: e.target.value } })}
+                onChange={(e) => updateDraft({ ...draft, philosophy: { ...draft.philosophy, title: e.target.value } })}
                 className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-xs"
               />
             </div>
@@ -379,7 +403,7 @@ export function ContentAndStatsManager({
               <textarea
                 rows={2}
                 value={draft.philosophy.body}
-                onChange={(e) => setDraft({ ...draft, philosophy: { ...draft.philosophy, body: e.target.value } })}
+                onChange={(e) => updateDraft({ ...draft, philosophy: { ...draft.philosophy, body: e.target.value } })}
                 className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2 text-xs"
               />
             </div>
@@ -397,7 +421,7 @@ export function ContentAndStatsManager({
               <input
                 type="email"
                 value={draft.contact.general_email}
-                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, general_email: e.target.value } })}
+                onChange={(e) => updateDraft({ ...draft, contact: { ...draft.contact, general_email: e.target.value } })}
                 placeholder="Verified email address"
                 className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
               />
@@ -407,7 +431,7 @@ export function ContentAndStatsManager({
               <input
                 type="email"
                 value={draft.contact.partnership_email}
-                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, partnership_email: e.target.value } })}
+                onChange={(e) => updateDraft({ ...draft, contact: { ...draft.contact, partnership_email: e.target.value } })}
                 placeholder="Verified email address"
                 className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
               />
@@ -417,7 +441,7 @@ export function ContentAndStatsManager({
               <input
                 type="email"
                 value={draft.contact.media_email}
-                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, media_email: e.target.value } })}
+                onChange={(e) => updateDraft({ ...draft, contact: { ...draft.contact, media_email: e.target.value } })}
                 placeholder="Verified email address"
                 className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
               />
@@ -429,7 +453,7 @@ export function ContentAndStatsManager({
               <label className="block text-xs font-bold text-cobalt-900 mb-1">Location</label>
               <input
                 value={draft.contact.location}
-                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, location: e.target.value } })}
+                onChange={(e) => updateDraft({ ...draft, contact: { ...draft.contact, location: e.target.value } })}
                 className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
               />
             </div>
@@ -437,7 +461,7 @@ export function ContentAndStatsManager({
               <label className="block text-xs font-bold text-cobalt-900 mb-1">Official Phone (optional)</label>
               <input
                 value={draft.contact.phone}
-                onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, phone: e.target.value } })}
+                onChange={(e) => updateDraft({ ...draft, contact: { ...draft.contact, phone: e.target.value } })}
                 className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
               />
             </div>
@@ -522,7 +546,7 @@ export function ContentAndStatsManager({
               rows={3}
               value={draft.support.financial_details}
               onChange={(e) =>
-                setDraft({
+                updateDraft({
                   ...draft,
                   support: { ...draft.support, financial_details: e.target.value },
                 })
@@ -532,6 +556,19 @@ export function ContentAndStatsManager({
             />
           )}
         </fieldset>
+
+        {(canWriteContent || canWriteStats) && (
+          <div className="flex justify-end border-t border-cobalt-900/10 pt-4">
+            <button
+              type="submit"
+              disabled={saving || uploadingPhoto}
+              className="inline-flex items-center gap-2 rounded-full bg-cobalt-700 px-6 py-2.5 text-xs font-extrabold text-white shadow hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer"
+            >
+              <Save className="h-4 w-4" />
+              <span>{uploadingPhoto ? "Uploading photo…" : saving ? "Saving…" : "Save All Changes"}</span>
+            </button>
+          </div>
+        )}
       </form>
 
       {/* 3. Sample Placeholder Governance */}

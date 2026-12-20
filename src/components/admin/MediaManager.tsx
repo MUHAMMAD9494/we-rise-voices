@@ -47,6 +47,7 @@ export function MediaManager({
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
   const [form, setForm] = useState(emptyMedia(categories[0] || "Advocacy Videos"));
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const openNew = () => {
@@ -253,6 +254,7 @@ export function MediaManager({
               folder="media"
               value={form.thumbnail_url}
               onChange={(thumbnail_url) => setForm({ ...form, thumbnail_url })}
+              onUploadingChange={setUploadingPhoto}
             />
 
             <div>
@@ -412,10 +414,10 @@ export function MediaManager({
               </button>
               <button
                 type="submit"
-                disabled={saving}
-                className="rounded-full bg-cobalt-700 px-6 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 cursor-pointer"
+                disabled={saving || uploadingPhoto}
+                className="rounded-full bg-cobalt-700 px-6 py-2 text-xs font-extrabold text-white hover:bg-cobalt-600 disabled:opacity-50 cursor-pointer"
               >
-                {saving ? "Saving…" : "Save Media"}
+                {uploadingPhoto ? "Uploading photo…" : saving ? "Saving…" : "Save Media"}
               </button>
             </div>
           </form>

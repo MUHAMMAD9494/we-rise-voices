@@ -42,13 +42,20 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: seo.site_title,
       title: `${seo.site_title} — From Local Voices to Global Impact`,
       description: seo.default_description,
-      images: [{ url: "/images/hero-voices.jpg", width: 1344, height: 756, alt: "WE RISE VOICES youth advocates in Borno State" }],
+      images: [
+        {
+          url: settings.hero.background_image || "/images/hero-voices.jpg",
+          width: 1344,
+          height: 756,
+          alt: "WE RISE VOICES youth advocates in Borno State",
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title: `${seo.site_title} — From Local Voices to Global Impact`,
       description: seo.default_description,
-      images: ["/images/hero-voices.jpg"],
+      images: [settings.hero.background_image || "/images/hero-voices.jpg"],
     },
     icons: {
       icon: "/brand/wrv-emblem-light.png",
