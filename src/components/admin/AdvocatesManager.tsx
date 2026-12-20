@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Download,
   ExternalLink,
   Pencil,
   Plus,
@@ -254,16 +255,36 @@ export function AdvocatesManager({
             Create, verify consent, publish profiles, assign LGAs, and generate official scannable QR codes per advocate.
           </p>
         </div>
-        {canWrite && (
-          <button
-            type="button"
-            onClick={openNew}
-            className="inline-flex items-center gap-2 rounded-full bg-cobalt-700 px-5 py-2.5 text-xs font-extrabold text-white shadow hover:bg-cobalt-600 cursor-pointer"
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/admin/advocates/qr-bulk?format=svg"
+            download
+            title="Download a single ZIP containing print-ready SVG QR codes for all published advocates + Executive Director + manifest.csv"
+            className="inline-flex items-center gap-1.5 rounded-full border border-cobalt-600/25 bg-cobalt-50 px-4 py-2 text-xs font-extrabold text-cobalt-800 hover:bg-cobalt-100 transition-colors"
           >
-            <Plus className="h-4 w-4" />
-            <span>Add New Advocate</span>
-          </button>
-        )}
+            <Download className="h-3.5 w-3.5" />
+            <span>All QR (SVG ZIP)</span>
+          </a>
+          <a
+            href="/api/admin/advocates/qr-bulk?format=png"
+            download
+            title="Download a single ZIP containing high-resolution PNG QR codes for all published advocates + Executive Director + manifest.csv"
+            className="inline-flex items-center gap-1.5 rounded-full border border-cobalt-900/15 bg-white px-4 py-2 text-xs font-bold text-cobalt-800 hover:bg-canvas transition-colors"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>All QR (PNG ZIP)</span>
+          </a>
+          {canWrite && (
+            <button
+              type="button"
+              onClick={openNew}
+              className="inline-flex items-center gap-2 rounded-full bg-cobalt-700 px-5 py-2.5 text-xs font-extrabold text-white shadow hover:bg-cobalt-600 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add New Advocate</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Filters */}

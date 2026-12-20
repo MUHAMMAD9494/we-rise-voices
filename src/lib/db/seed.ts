@@ -162,6 +162,14 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     "Media Literacy",
   ],
   show_sample_badges: true,
+  notifications: {
+    enabled: false,
+    recipient_email: "",
+    notify_on_enquiries: true,
+    notify_on_applications: true,
+    notify_on_event_rsvps: false,
+    webhook_url: "",
+  },
 };
 
 const STATS: Stat[] = [
@@ -447,6 +455,8 @@ export function buildSeed(admin: { email: string; passwordHash: string }): Datab
     programmes: buildProgrammes(),
     partners: buildPartners(),
     enquiries: [],
+    applications: [],
+    events: [],
     users: [
       {
         id: "usr_super_admin",

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -15,6 +15,7 @@ import {
 import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { Reveal } from "@/components/Motion";
 import { ExecutiveDirectorQrCard } from "@/components/ExecutiveDirectorQrCard";
+import { QrVerifiedBanner } from "@/components/QrVerifiedBanner";
 import { getExecutiveDirector, getSettings } from "@/lib/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,6 +36,15 @@ export default async function ExecutiveDirectorPage() {
 
   return (
     <PublicShell settings={settings}>
+      <Suspense fallback={null}>
+        <QrVerifiedBanner
+          code="WRV-ED-0001"
+          fullName={director.full_name}
+          roleLabel={director.designation}
+          status="active"
+          locationLabel="WE RISE VOICES · Executive Leadership"
+        />
+      </Suspense>
       {/* Editorial Leadership Banner */}
       <section className="relative overflow-hidden bg-hero-mesh text-white py-16 sm:py-24">
         <div aria-hidden className="pointer-events-none absolute inset-0 dot-grid opacity-25" />

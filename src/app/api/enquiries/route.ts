@@ -3,7 +3,8 @@ import { publicEnquirySchema } from "@/lib/validators";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { fail, ok, parseJson } from "@/lib/api";
 import { uid } from "@/lib/utils";
-import type { Enquiry } from "@/lib/types";
+import { dispatchAdminNotification } from "@/lib/notifications";
+import type { Enquiry, SiteSettings } from "@/lib/types";
 
 export async function POST(req: Request) {
   const ip = clientIp(req.headers);
@@ -32,9 +33,24 @@ export async function POST(req: Request) {
     updated_at: ts,
   };
 
+  let settingsSnapshot: SiteSettings | null = null;
   await mutateDb((db) => {
     db.enquiries.unshift(enquiry);
+    settingsSnapshot = db.settings;
   });
+
+  if (settingsSnapshot) {
+    await dispatchAdminNotification(settingsSnapshot, {
+      kind: "enquiry",
+      title: `New ${enquiry.type.toUpperCase()} Enquiry: ${enquiry.subject}`,
+      lines: [
+        `From: ${enquiry.full_name}${enquiry.organisation ? ` (${enquiry.organisation})` : ""}`,
+        `Email: ${enquiry.email}`,
+        enquiry.support_type ? `Support Type: ${enquiry.support_type}` : "",
+        `Message: ${enquiry.message.slice(0, 600)}`,
+      ].filter(Boolean),
+    });
+  }
 
   return ok({ id: enquiry.id, received: true }, 201);
 }

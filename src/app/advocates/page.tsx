@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
-import { Users } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, UserPlus, Users } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
 import { AdvocateDirectoryClient } from "@/components/AdvocateDirectoryClient";
 import { getLgaSummaries, getPublicAdvocates, getSettings, getStateSummaries } from "@/lib/queries";
@@ -46,6 +47,22 @@ export default async function AdvocatesPage({
           <p className="mt-4 max-w-2xl text-base sm:text-lg leading-relaxed text-cobalt-100/85">
             Every WE RISE VOICES advocate represents their community with integrity, factual storytelling, and commitment to constructive dialogue.
           </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link
+              href="/join"
+              className="inline-flex items-center gap-2 rounded-full bg-sun-400 px-6 py-2.5 text-xs sm:text-sm font-extrabold text-cobalt-950 shadow hover:bg-sun-300 transition-colors"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>Become an Advocate</span>
+            </Link>
+            <Link
+              href="/verify"
+              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-white/20 transition-colors"
+            >
+              <ShieldCheck className="h-4 w-4 text-teal-300" />
+              <span>Verify an ID Card</span>
+            </Link>
+          </div>
         </div>
       </section>
 

@@ -46,6 +46,22 @@ function migrate(db: Database): Database {
   if (!db.executive_director) {
     db.executive_director = buildInitialExecutiveDirector();
   }
+  if (!Array.isArray(db.applications)) {
+    db.applications = [];
+  }
+  if (!Array.isArray(db.events)) {
+    db.events = [];
+  }
+  if (!db.settings.notifications) {
+    db.settings.notifications = {
+      enabled: false,
+      recipient_email: db.settings.contact?.general_email || "",
+      notify_on_enquiries: true,
+      notify_on_applications: true,
+      notify_on_event_rsvps: false,
+      webhook_url: "",
+    };
+  }
   for (const adv of db.advocates) {
     if (!adv.state_id) adv.state_id = "borno";
   }

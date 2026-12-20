@@ -49,6 +49,10 @@ export async function GET() {
     support_enquiries: db.enquiries.filter((e) => e.type === "support").length,
     new_enquiries: db.enquiries.filter((e) => e.status === "new").length,
     total_enquiries: db.enquiries.length,
+    pending_applications: (db.applications ?? []).filter((a) => a.status === "pending" || a.status === "reviewing").length,
+    total_applications: (db.applications ?? []).length,
+    total_events: (db.events ?? []).length,
+    upcoming_events: (db.events ?? []).filter((e) => e.is_published && (e.status === "upcoming" || e.status === "ongoing")).length,
     sample_records:
       db.advocates.filter((a) => a.is_sample).length +
       db.media.filter((m) => m.is_sample).length +
@@ -73,6 +77,8 @@ export async function GET() {
     programmes: db.programmes,
     partners: db.partners,
     enquiries: db.enquiries,
+    applications: can(session.role, "applications:read") ? db.applications ?? [] : [],
+    events: db.events ?? [],
     users: allowUsers
       ? db.users.map(({ password_hash: _ph, ...u }) => u)
       : [],

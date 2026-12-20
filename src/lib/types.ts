@@ -290,6 +290,98 @@ export interface Enquiry {
   updated_at: string;
 }
 
+export type ApplicationStatus = "pending" | "reviewing" | "approved" | "declined" | "converted";
+
+export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
+  pending: "Pending Review",
+  reviewing: "In Review",
+  approved: "Approved",
+  declined: "Declined",
+  converted: "Converted to Advocate",
+};
+
+export interface AdvocateApplication {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string; // private — never exposed on public advocate profiles
+  state_id: string;
+  lga_id: string;
+  education_stage: EducationStage;
+  interests: string[];
+  languages: string[];
+  motivation: string;
+  experience: string;
+  is_minor: boolean;
+  guardian_name: string;
+  guardian_consent_confirmed: boolean;
+  consent_agreed: boolean;
+  status: ApplicationStatus;
+  admin_notes: string;
+  converted_advocate_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type EventStatus = "upcoming" | "ongoing" | "completed" | "cancelled";
+
+export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
+  upcoming: "Upcoming",
+  ongoing: "Happening Now",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
+
+export const EVENT_CATEGORIES = [
+  "Youth Dialogue",
+  "Advocacy Training",
+  "Town Hall",
+  "Media & Storytelling Workshop",
+  "Community Outreach",
+  "Institutional Consultation",
+] as const;
+
+export interface EventRsvp {
+  id: string;
+  full_name: string;
+  email: string;
+  organisation: string;
+  lga_or_city: string;
+  created_at: string;
+}
+
+export interface CommunityEvent {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  category: string;
+  start_date: string; // ISO date/datetime
+  end_date: string | null;
+  location_label: string;
+  state_id: string;
+  lga_id: string | null;
+  cover_image: string | null;
+  registration_open: boolean;
+  registration_url: string | null;
+  attendance_count: number | null; // verified post-event turnout
+  status: EventStatus;
+  is_published: boolean;
+  rsvps: EventRsvp[]; // private roster visible in Admin only
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NotificationSettings {
+  enabled: boolean;
+  recipient_email: string;
+  notify_on_enquiries: boolean;
+  notify_on_applications: boolean;
+  notify_on_event_rsvps: boolean;
+  webhook_url: string;
+}
+
 export type StatSource =
   | "manual"
   | "auto_advocates"
@@ -383,6 +475,7 @@ export interface SiteSettings {
   media_languages: string[];
   interest_options: string[];
   show_sample_badges: boolean;
+  notifications?: NotificationSettings;
 }
 
 export interface AuditLog {
@@ -408,6 +501,8 @@ export interface Database {
   programmes: Programme[];
   partners: Partner[];
   enquiries: Enquiry[];
+  applications: AdvocateApplication[];
+  events: CommunityEvent[];
   users: User[];
   audit_logs: AuditLog[];
   counters: { advocate_code: number };

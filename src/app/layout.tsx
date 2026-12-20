@@ -6,6 +6,7 @@ import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
 import { MotionProvider } from "@/components/Motion";
+import { PwaRegistrar } from "@/components/PwaRegistrar";
 import { I18nProvider } from "@/lib/i18n";
 import { readDb } from "@/lib/db/store";
 import { DEFAULT_SETTINGS } from "@/lib/db/seed";
@@ -61,6 +62,12 @@ export async function generateMetadata(): Promise<Metadata> {
       icon: "/brand/wrv-emblem-light.png",
       apple: "/brand/wrv-emblem-light.png",
     },
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      title: "WE RISE VOICES",
+      statusBarStyle: "black-translucent",
+    },
   };
 }
 
@@ -68,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="scroll-smooth">
       <body className="min-h-screen bg-canvas text-ink antialiased selection:bg-sun-300 selection:text-cobalt-950">
+        <PwaRegistrar />
         <MotionProvider>
           <I18nProvider>{children}</I18nProvider>
         </MotionProvider>

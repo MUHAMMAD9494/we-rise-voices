@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Globe, Heart, Menu, X, ChevronRight } from "lucide-react";
 import { WeRiseVoicesLogo } from "./BrandLogos";
-import { useI18n } from "@/lib/i18n";
+import { LOCALE_META, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -15,14 +15,20 @@ const NAV_ITEMS = [
   { href: "/presence", key: "nav.presence" },
   { href: "/advocates", key: "nav.advocates" },
   { href: "/programmes", key: "nav.programmes" },
+  { href: "/events", key: "nav.events" },
   { href: "/media", key: "nav.media" },
   { href: "/partners", key: "nav.partners" },
   { href: "/contact", key: "nav.contact" },
 ];
 
+const MOBILE_EXTRA = [
+  { href: "/join", key: "nav.join" },
+  { href: "/verify", key: "nav.verify" },
+];
+
 export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
   const pathname = usePathname();
-  const { locale, setLocale, t } = useI18n();
+  const { locale, cycleLocale, t } = useI18n();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -59,7 +65,7 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
             : "bg-white/90 backdrop-blur-xl border-b border-cobalt-900/10 shadow-[0_8px_30px_rgba(4,19,40,0.06)]"
         )}
       >
-        {locale === "ha" && (
+        {locale !== "en" && (
           <div className="bg-sun-400 text-cobalt-950 text-xs font-medium text-center py-1 px-4">
             {t("lang.notice")}
           </div>
@@ -103,9 +109,9 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
           <div className="flex items-center gap-2 sm:gap-2.5">
             <button
               type="button"
-              onClick={() => setLocale(locale === "en" ? "ha" : "en")}
-              aria-label={`Switch interface language (current: ${locale === "en" ? "English" : "Hausa"})`}
-              title="Toggle English / Hausa interface labels"
+              onClick={cycleLocale}
+              aria-label={`Switch interface language (current: ${LOCALE_META[locale].name}; cycles English, Hausa, Kanuri)`}
+              title="Switch language: English (EN) · Hausa (HA) · Kanuri (KR)"
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer",
                 overDark
@@ -114,7 +120,7 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
               )}
             >
               <Globe className="h-3.5 w-3.5 text-sun-500" />
-              <span>{locale.toUpperCase()}</span>
+              <span>{LOCALE_META[locale].short}</span>
             </button>
 
             <Link
@@ -160,7 +166,7 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
               aria-label="Mobile navigation"
               className="mx-auto max-w-md space-y-2"
             >
-              {NAV_ITEMS.map((item) => {
+              {[...NAV_ITEMS, ...MOBILE_EXTRA].map((item) => {
                 const active = isActive(item.href);
                 return (
                   <Link

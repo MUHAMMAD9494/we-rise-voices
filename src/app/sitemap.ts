@@ -15,7 +15,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/about/executive-director",
     "/presence",
     "/advocates",
+    "/join",
+    "/verify",
     "/programmes",
+    "/events",
     "/media",
     "/partners",
     "/support",
@@ -60,5 +63,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-  return [...staticRoutes, ...stateRoutes, ...lgaRoutes, ...advocateRoutes, ...programmeRoutes];
+  const eventRoutes = (db.events ?? [])
+    .filter((e) => e.is_published)
+    .map((e) => ({
+      url: siteUrl(`/events/${e.slug}`),
+      lastModified: new Date(e.updated_at),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    }));
+
+  return [...staticRoutes, ...stateRoutes, ...lgaRoutes, ...advocateRoutes, ...programmeRoutes, ...eventRoutes];
 }

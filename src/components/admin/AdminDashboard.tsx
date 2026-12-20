@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Calendar,
   ExternalLink,
   Film,
   Handshake,
@@ -17,13 +18,16 @@ import {
   Menu,
   Settings,
   ShieldCheck,
+  UserPlus,
   UserRound,
   Users,
   X,
 } from "lucide-react";
 import type {
   Advocate,
+  AdvocateApplication,
   AuditLog,
+  CommunityEvent,
   Enquiry,
   ExecutiveDirectorProfile,
   Lga,
@@ -49,15 +53,19 @@ import { EnquiriesManager } from "./EnquiriesManager";
 import { ContentAndStatsManager } from "./ContentAndStatsManager";
 import { UsersAndAuditManager } from "./UsersAndAuditManager";
 import { ExecutiveDirectorManager } from "./ExecutiveDirectorManager";
+import { ApplicationsManager } from "./ApplicationsManager";
+import { EventsManager } from "./EventsManager";
 import { formatDate } from "@/lib/utils";
 
 type TabId =
   | "overview"
   | "advocates"
+  | "applications"
   | "map"
   | "director"
   | "media"
   | "programmes"
+  | "events"
   | "partners"
   | "enquiries"
   | "content"
@@ -82,6 +90,10 @@ interface OverviewData {
     support_enquiries: number;
     new_enquiries: number;
     total_enquiries: number;
+    pending_applications: number;
+    total_applications: number;
+    total_events: number;
+    upcoming_events: number;
     sample_records: number;
   };
   settings: SiteSettings;
@@ -97,6 +109,8 @@ interface OverviewData {
   programmes: Programme[];
   partners: Partner[];
   enquiries: Enquiry[];
+  applications: AdvocateApplication[];
+  events: CommunityEvent[];
   users: PublicUser[];
   audit_logs: AuditLog[];
 }
@@ -175,10 +189,12 @@ export function AdminDashboard() {
   const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "advocates", label: "Advocates & QR", icon: Users, badge: data.summary.total_advocates },
+    { id: "applications", label: "Applications", icon: UserPlus, badge: data.summary.pending_applications || undefined },
     { id: "map", label: "Geographical Map", icon: Map, badge: data.summary.represented_lgas },
     { id: "director", label: "Executive Director", icon: UserRound },
     { id: "media", label: "Media & Videos", icon: Film, badge: data.summary.published_videos },
     { id: "programmes", label: "Programmes", icon: Layers, badge: data.summary.total_programmes },
+    { id: "events", label: "Events Calendar", icon: Calendar, badge: data.summary.upcoming_events || undefined },
     { id: "partners", label: "Partners", icon: Handshake, badge: data.summary.current_partners },
     { id: "enquiries", label: "Enquiries Inbox", icon: Inbox, badge: data.summary.new_enquiries || undefined },
     { id: "content", label: "Content & Stats", icon: Settings },
@@ -348,10 +364,11 @@ export function AdminDashboard() {
                   <h2 className="font-display text-lg font-extrabold text-cobalt-950">Quick Actions</h2>
                   <div className="grid gap-2">
                     {[
-                      { label: "Manage Advocates & Generate QR Cards", target: "advocates" as TabId },
+                      { label: "Manage Advocates & Bulk QR Export", target: "advocates" as TabId },
+                      { label: "Review Advocate Applications (/join)", target: "applications" as TabId },
                       { label: "Manage Borno (27 LGAs), North-East & National Maps", target: "map" as TabId },
-                      { label: "Edit Executive Director Welcome & Profile", target: "director" as TabId },
-                      { label: "Publish Video / Media Story", target: "media" as TabId },
+                      { label: "Edit Executive Director Welcome, Bio & ED QR", target: "director" as TabId },
+                      { label: "Publish Community Event / Town Hall", target: "events" as TabId },
                       { label: "Review Support & Contact Enquiries", target: "enquiries" as TabId },
                     ].map((act) => (
                       <button
@@ -411,6 +428,17 @@ export function AdminDashboard() {
             />
           )}
 
+          {tab === "applications" && (
+            <ApplicationsManager
+              applications={data.applications ?? []}
+              lgas={data.lgas}
+              states={data.states}
+              canWrite={has("applications:write")}
+              canConvert={has("advocates:write")}
+              onRefresh={load}
+            />
+          )}
+
           {tab === "map" && (
             <MapManager
               lgas={data.lgas}
@@ -450,6 +478,16 @@ export function AdminDashboard() {
               partners={data.partners}
               lgas={data.lgas}
               canWrite={has("programmes:write")}
+              onRefresh={load}
+            />
+          )}
+
+          {tab === "events" && (
+            <EventsManager
+              events={data.events ?? []}
+              lgas={data.lgas}
+              states={data.states}
+              canWrite={has("events:write")}
               onRefresh={load}
             />
           )}

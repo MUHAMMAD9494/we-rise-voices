@@ -172,6 +172,63 @@ export const publicEnquirySchema = z.object({
   consent: z.literal(true, { errorMap: () => ({ message: "Please confirm we may use your details to respond." }) }),
 });
 
+export const publicApplicationSchema = z
+  .object({
+    full_name: trimmed(120).min(2, "Please enter your full name"),
+    email: z.string().trim().email("Please enter a valid email address").max(200),
+    phone: trimmed(40).default(""),
+    state_id: trimmed(40).default("borno"),
+    lga_id: trimmed(60).default("maiduguri"),
+    education_stage: z.enum(["secondary", "undergraduate", "graduate", "postgraduate", "vocational", "other"]),
+    interests: stringList(15, 60).refine((a) => a.length > 0, "Please select at least one advocacy interest"),
+    languages: stringList(12, 40),
+    motivation: trimmed(3000).min(20, "Please tell us why you want to join WE RISE VOICES (at least 20 characters)"),
+    experience: trimmed(3000).default(""),
+    is_minor: z.boolean().default(false),
+    guardian_name: trimmed(120).default(""),
+    guardian_consent_confirmed: z.boolean().default(false),
+    consent_agreed: z.literal(true, {
+      errorMap: () => ({ message: "Please confirm your commitment to responsible advocacy and consent." }),
+    }),
+    website: z.string().max(0).optional(), // honeypot
+  })
+  .refine((d) => !d.is_minor || (d.guardian_consent_confirmed && d.guardian_name.trim().length >= 2), {
+    message: "Applicants under 18 must provide a parent or legal guardian's name and confirmation.",
+    path: ["guardian_name"],
+  });
+
+export const applicationUpdateSchema = z.object({
+  status: z.enum(["pending", "reviewing", "approved", "declined", "converted"]),
+  admin_notes: trimmed(3000).default(""),
+});
+
+export const eventSchema = z.object({
+  title: trimmed(180).min(2, "Event title is required"),
+  slug: trimmed(90).optional(),
+  summary: trimmed(360).min(5, "Short summary is required"),
+  description: trimmed(6000).default(""),
+  category: trimmed(80).min(2, "Category is required"),
+  start_date: z.string().trim().refine((v) => !Number.isNaN(Date.parse(v)), "Valid start date is required"),
+  end_date: dateish,
+  location_label: trimmed(180).min(2, "Location is required"),
+  state_id: trimmed(40).default("borno"),
+  lga_id: trimmed(40).nullable().transform((v) => v || null),
+  cover_image: imageRef.transform((v) => (v === "" ? null : v)),
+  registration_open: z.boolean().default(true),
+  registration_url: optionalUrl.transform((v) => (v === "" ? null : v)),
+  attendance_count: z.number().int().min(0).max(1_000_000).nullable().default(null),
+  status: z.enum(["upcoming", "ongoing", "completed", "cancelled"]).default("upcoming"),
+  is_published: z.boolean().default(true),
+});
+
+export const publicEventRsvpSchema = z.object({
+  full_name: trimmed(120).min(2, "Please enter your full name"),
+  email: z.string().trim().email("Please enter a valid email address").max(200),
+  organisation: trimmed(160).default(""),
+  lga_or_city: trimmed(120).default(""),
+  website: z.string().max(0).optional(),
+});
+
 const emailOrEmpty = z.string().trim().max(200).refine((v) => v === "" || z.string().email().safeParse(v).success, "Invalid email");
 
 export const settingsSchema = z.object({
@@ -225,6 +282,16 @@ export const settingsSchema = z.object({
   media_languages: stringList(20, 40),
   interest_options: stringList(40, 60),
   show_sample_badges: z.boolean(),
+  notifications: z
+    .object({
+      enabled: z.boolean().default(false),
+      recipient_email: emailOrEmpty.default(""),
+      notify_on_enquiries: z.boolean().default(true),
+      notify_on_applications: z.boolean().default(true),
+      notify_on_event_rsvps: z.boolean().default(false),
+      webhook_url: optionalUrl.default(""),
+    })
+    .optional(),
 });
 
 export const userCreateSchema = z.object({

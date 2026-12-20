@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { Bell, Check, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import type { SiteSettings, Stat, StatSource } from "@/lib/types";
 import { STAT_SOURCE_LABELS } from "@/lib/types";
 import type { ResolvedStat } from "@/lib/queries";
@@ -32,6 +32,7 @@ export function ContentAndStatsManager({
   const [statDraft, setStatDraft] = useState<Stat[]>(() => structuredClone(stats));
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [testingNotify, setTestingNotify] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [systemBusy, setSystemBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -85,6 +86,52 @@ export function ContentAndStatsManager({
       setErr("Network error while saving. Please try again.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const notif = draft.notifications ?? {
+    enabled: false,
+    recipient_email: draft.contact.general_email || "",
+    notify_on_enquiries: true,
+    notify_on_applications: true,
+    notify_on_event_rsvps: false,
+    webhook_url: "",
+  };
+
+  const setNotif = (patch: Partial<NonNullable<SiteSettings["notifications"]>>) => {
+    updateDraft({ ...draft, notifications: { ...notif, ...patch } });
+  };
+
+  const testNotifications = async () => {
+    setTestingNotify(true);
+    setMsg(null);
+    setErr(null);
+    try {
+      const res = await fetch("/api/admin/notifications/test", { method: "POST" });
+      const json = (await res.json().catch(() => ({}))) as {
+        sentEmail?: boolean;
+        sentWebhook?: boolean;
+        errors?: string[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setErr(json.error || "Test alert failed.");
+        return;
+      }
+      if (json.sentEmail || json.sentWebhook) {
+        setMsg(
+          `Test alert sent! (Email: ${json.sentEmail ? "Sent" : "Skipped"}, Webhook: ${json.sentWebhook ? "Sent" : "Skipped"})`
+        );
+      } else {
+        setErr(
+          json.errors?.join(" ") ||
+            "No alert channel was reached yet — save a Webhook URL (Slack/Discord/Zapier/Make) or set RESEND_API_KEY in Netlify first."
+        );
+      }
+    } catch {
+      setErr("Network error while testing notification alerts.");
+    } finally {
+      setTestingNotify(false);
     }
   };
 
@@ -520,6 +567,92 @@ export function ContentAndStatsManager({
                 </button>
               </div>
             ))}
+          </div>
+        </fieldset>
+
+        {/* Instant Email & Webhook Alerts */}
+        <fieldset disabled={!canWriteContent} className="space-y-4 border-t border-cobalt-900/10 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <legend className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-700">
+              <Bell className="h-3.5 w-3.5" />
+              <span>Instant Admin Alerts (Email &amp; Webhook Notifications)</span>
+            </legend>
+            {canWriteContent && (
+              <button
+                type="button"
+                disabled={testingNotify}
+                onClick={() => void testNotifications()}
+                className="rounded-full border border-cobalt-600/25 bg-cobalt-50 px-3.5 py-1 text-[11px] font-bold text-cobalt-800 hover:bg-cobalt-100 disabled:opacity-50 cursor-pointer"
+              >
+                {testingNotify ? "Testing…" : "Send Test Alert"}
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] text-cobalt-900/65">
+            Receive instant notifications whenever a donor, partner, or youth submits an enquiry, advocate application, or event RSVP. Paste a Slack / Discord / Zapier / Make webhook URL (works immediately) and/or configure <code className="font-mono">RESEND_API_KEY</code> on Netlify for direct email alerts.
+          </p>
+
+          <label className="flex items-center gap-2 text-xs font-bold text-cobalt-950 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notif.enabled}
+              onChange={(e) => setNotif({ enabled: e.target.checked })}
+            />
+            Enable instant admin alerts
+          </label>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                Alert Recipient Email (used with Resend)
+              </label>
+              <input
+                type="email"
+                value={notif.recipient_email}
+                onChange={(e) => setNotif({ recipient_email: e.target.value })}
+                placeholder="official@werisevoices.org"
+                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                Webhook URL (Slack / Discord / Zapier / Make — optional)
+              </label>
+              <input
+                type="url"
+                value={notif.webhook_url}
+                onChange={(e) => setNotif({ webhook_url: e.target.value })}
+                placeholder="https://hooks.slack.com/... or https://discord.com/api/webhooks/..."
+                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-5 text-xs font-semibold text-cobalt-900">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={notif.notify_on_enquiries}
+                onChange={(e) => setNotif({ notify_on_enquiries: e.target.checked })}
+              />
+              Alert on Contact &amp; Support Enquiries
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={notif.notify_on_applications}
+                onChange={(e) => setNotif({ notify_on_applications: e.target.checked })}
+              />
+              Alert on Advocate Applications (/join)
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={notif.notify_on_event_rsvps}
+                onChange={(e) => setNotif({ notify_on_event_rsvps: e.target.checked })}
+              />
+              Alert on Event RSVPs (/events)
+            </label>
           </div>
         </fieldset>
 

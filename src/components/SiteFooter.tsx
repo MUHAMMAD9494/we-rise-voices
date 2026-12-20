@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowUpRight, MapPin, ShieldCheck, Lock } from "lucide-react";
 import { MbgLogo, WeRiseVoicesLogo } from "./BrandLogos";
+import { PwaInstallButton } from "./PwaRegistrar";
 import type { SiteSettings } from "@/lib/types";
 
 export function SiteFooter({ settings }: { settings: SiteSettings }) {
@@ -66,10 +67,11 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             <ul className="mt-4 space-y-2.5 text-sm text-cobalt-100/80">
               {[
                 { href: "/about", label: "About Us" },
-                { href: "/about#mission-vision", label: "Mission & Vision" },
+                { href: "/about/executive-director", label: "Executive Director" },
                 { href: "/presence", label: "Geographic Presence" },
                 { href: "/advocates", label: "Meet Our Advocates" },
                 { href: "/programmes", label: "Our Programmes" },
+                { href: "/events", label: "Events Calendar" },
                 { href: "/media", label: "Media & Stories" },
               ].map((l) => (
                 <li key={l.href}>
@@ -88,6 +90,8 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm text-cobalt-100/80">
               {[
+                { href: "/join", label: "Become an Advocate" },
+                { href: "/verify", label: "Verify ID Card" },
                 { href: "/partners", label: "Our Partners" },
                 { href: "/support", label: "Support Our Work" },
                 { href: "/contact", label: "Contact Us" },
@@ -136,6 +140,10 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
             © {year} WE RISE VOICES · A programme of {settings.parent_org.name}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-4">
+            <PwaInstallButton />
+            <Link href="/verify" className="hover:text-white transition-colors">
+              Verify ID
+            </Link>
             <Link href="/legal/safeguarding" className="hover:text-white transition-colors">
               Youth Safeguarding
             </Link>

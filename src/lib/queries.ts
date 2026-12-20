@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { readDb } from "./db/store";
 import type {
   Advocate,
+  CommunityEvent,
   CoverageStatus,
   Database,
   ExecutiveDirectorProfile,
@@ -329,4 +330,158 @@ export async function getPublicPartners(): Promise<PublicPartner[]> {
 export async function getLgaNames(): Promise<Record<string, string>> {
   const d = await db();
   return Object.fromEntries(d.lgas.map((l) => [l.id, l.name]));
+}
+
+export type PublicEvent = Omit<CommunityEvent, "rsvps"> & {
+  rsvp_count: number;
+  lga_name: string | null;
+  state_name: string;
+};
+
+function toPublicEvent(ev: CommunityEvent, d: Database): PublicEvent {
+  const { rsvps, ...rest } = ev;
+  const st = d.states.find((s) => s.id === (ev.state_id || "borno"));
+  const lga = ev.lga_id ? d.lgas.find((l) => l.id === ev.lga_id) : null;
+  return {
+    ...rest,
+    rsvp_count: Array.isArray(rsvps) ? rsvps.length : 0,
+    lga_name: lga?.name ?? null,
+    state_name: st?.official_name ?? "Borno State",
+  };
+}
+
+export async function getPublicEvents(): Promise<PublicEvent[]> {
+  const d = await db();
+  return (d.events ?? [])
+    .filter((e) => e.is_published)
+    .sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime())
+    .map((e) => toPublicEvent(e, d));
+}
+
+export async function getPublicEvent(slug: string): Promise<PublicEvent | null> {
+  const d = await db();
+  const ev = (d.events ?? []).find((e) => e.slug === slug && e.is_published);
+  return ev ? toPublicEvent(ev, d) : null;
+}
+
+export interface CredentialVerification {
+  found: boolean;
+  verified: boolean;
+  status: "active" | "alumni" | "inactive" | "revoked" | "not_found";
+  kind: "executive_director" | "advocate" | null;
+  code: string;
+  full_name: string | null;
+  position: string | null;
+  location: string | null;
+  photo_url: string | null;
+  profile_url: string | null;
+  checked_at: string;
+  message: string;
+}
+
+/**
+ * Public credential verification lookup used by /verify and GET /api/verify.
+ * Never reveals personal details for unpublished, restricted, or unconsented records.
+ */
+export async function verifyCredential(rawQuery: string): Promise<CredentialVerification> {
+  const d = await db();
+  const q = rawQuery.trim();
+  const upper = q.toUpperCase();
+  const checked_at = new Date().toISOString();
+
+  if (!q) {
+    return {
+      found: false,
+      verified: false,
+      status: "not_found",
+      kind: null,
+      code: "",
+      full_name: null,
+      position: null,
+      location: null,
+      photo_url: null,
+      profile_url: null,
+      checked_at,
+      message: "Enter an official WE RISE VOICES ID code (for example, WRV-BO-0015 or WRV-ED-0001).",
+    };
+  }
+
+  // Executive Director official verification code
+  if (upper === "WRV-ED-0001" || upper === "WRV-ED-001" || upper === "EXECUTIVE DIRECTOR") {
+    const ed = d.executive_director;
+    return {
+      found: true,
+      verified: true,
+      status: "active",
+      kind: "executive_director",
+      code: "WRV-ED-0001",
+      full_name: ed.full_name,
+      position: ed.designation,
+      location: "WE RISE VOICES · Executive Leadership",
+      photo_url: ed.photo_url,
+      profile_url: "/about/executive-director?ref=qr&code=WRV-ED-0001",
+      checked_at,
+      message: "Officially verified Executive Director of WE RISE VOICES.",
+    };
+  }
+
+  const adv = d.advocates.find(
+    (a) =>
+      a.code.toUpperCase() === upper ||
+      a.slug.toLowerCase() === q.toLowerCase()
+  );
+
+  if (!adv) {
+    return {
+      found: false,
+      verified: false,
+      status: "not_found",
+      kind: null,
+      code: upper,
+      full_name: null,
+      position: null,
+      location: null,
+      photo_url: null,
+      profile_url: null,
+      checked_at,
+      message: `No active credential was found matching "${upper}". Please double-check the ID code on the card or contact WE RISE VOICES.`,
+    };
+  }
+
+  // Safeguarding & revocation protection: never leak details of restricted/unpublished profiles
+  if (!isAdvocatePublic(adv)) {
+    return {
+      found: true,
+      verified: false,
+      status: "revoked",
+      kind: "advocate",
+      code: adv.code,
+      full_name: null,
+      position: null,
+      location: null,
+      photo_url: null,
+      profile_url: null,
+      checked_at,
+      message: `Credential ${adv.code} is currently withheld, inactive, or not publicly active. Contact WE RISE VOICES for official confirmation.`,
+    };
+  }
+
+  const pub = toPublic(adv, d.lgas);
+  const isActive = pub.status === "active";
+  return {
+    found: true,
+    verified: isActive,
+    status: pub.status,
+    kind: "advocate",
+    code: pub.code,
+    full_name: pub.full_name,
+    position: pub.position,
+    location: `${pub.lga_name}, ${pub.state}`,
+    photo_url: pub.photo_url,
+    profile_url: `/advocates/${pub.slug}?ref=qr&code=${encodeURIComponent(pub.code)}`,
+    checked_at,
+    message: isActive
+      ? `Officially verified active WE RISE VOICES advocate representing ${pub.lga_name}, ${pub.state}.`
+      : `This credential belongs to a ${pub.status} WE RISE VOICES advocate (${pub.code}).`,
+  };
 }

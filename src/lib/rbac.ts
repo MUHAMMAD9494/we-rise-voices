@@ -12,6 +12,9 @@ export type Permission =
   | "partners:write"
   | "enquiries:read"
   | "enquiries:write"
+  | "applications:read"
+  | "applications:write"
+  | "events:write"
   | "content:write"
   | "stats:write"
   | "uploads:write"
@@ -32,6 +35,9 @@ const MATRIX: Record<Role, Permission[]> = {
     "partners:write",
     "enquiries:read",
     "enquiries:write",
+    "applications:read",
+    "applications:write",
+    "events:write",
     "content:write",
     "stats:write",
     "uploads:write",
@@ -47,6 +53,7 @@ const MATRIX: Record<Role, Permission[]> = {
     "partners:write",
     "enquiries:read",
     "enquiries:write",
+    "events:write",
     "content:write",
     "stats:write",
     "uploads:write",
@@ -59,6 +66,8 @@ const MATRIX: Record<Role, Permission[]> = {
     "map:write",
     "uploads:write",
     "enquiries:read",
+    "applications:read",
+    "applications:write",
   ],
   viewer: ["dashboard:view", "advocates:read", "enquiries:read"],
 };

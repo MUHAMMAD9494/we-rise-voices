@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,6 +17,7 @@ import {
 import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { AdvocateAvatar } from "@/components/AdvocateAvatar";
 import { AdvocateQrCard } from "@/components/AdvocateQrCard";
+import { QrVerifiedBanner } from "@/components/QrVerifiedBanner";
 import { getPublicAdvocate, getPublicMedia, getSettings } from "@/lib/queries";
 import { EDUCATION_LABELS, LEADERSHIP_LABELS } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
@@ -53,6 +54,15 @@ export default async function AdvocateProfilePage({
 
   return (
     <PublicShell settings={settings}>
+      <Suspense fallback={null}>
+        <QrVerifiedBanner
+          code={advocate.code}
+          fullName={advocate.full_name}
+          roleLabel={advocate.position}
+          status={advocate.status}
+          locationLabel={`${advocate.lga_name}, ${advocate.state}`}
+        />
+      </Suspense>
       {/* Profile Hero Header */}
       <section className="relative overflow-hidden bg-hero-mesh text-white py-14 sm:py-20">
         <div aria-hidden className="pointer-events-none absolute inset-0 dot-grid opacity-25" />
