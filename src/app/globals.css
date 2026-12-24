@@ -147,9 +147,9 @@
   .animate-float-slow, .animate-ray { animation: none !important; }
 }
 
-/* Clean printing for Advocate QR Credential Cards */
+/* Clean printing for Advocate QR Credential Cards (never hides full-page Certificate/Letter print routes) */
 @media print {
-  body * { visibility: hidden; }
+  body:not(:has(.wrv-print-root)) * { visibility: hidden; }
   .printable-credential, .printable-credential * { visibility: visible; }
   .printable-credential {
     position: fixed;
@@ -157,5 +157,8 @@
     margin: auto;
     box-shadow: none !important;
     border: 1px solid #cbd5e1 !important;
+  }
+  .wrv-print-root, .wrv-print-root * {
+    visibility: visible !important;
   }
 }

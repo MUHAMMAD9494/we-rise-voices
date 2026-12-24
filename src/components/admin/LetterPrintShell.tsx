@@ -38,7 +38,7 @@ export function LetterPrintShell({
   }, [autoPrint]);
 
   return (
-    <div className="min-h-screen bg-slate-900 print:bg-white">
+    <div className="wrv-print-root min-h-screen bg-slate-900 print:min-h-0 print:bg-white">
       <link rel="stylesheet" href="/certificates/fonts.css" />
       <style>{`
         @page {
@@ -49,15 +49,24 @@ export function LetterPrintShell({
           html, body {
             margin: 0 !important;
             padding: 0 !important;
+            width: 210mm !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
             background: #ffffff !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+          }
+          .wrv-print-root, .wrv-print-root * {
+            visibility: visible !important;
           }
           .wrv-letter-toolbar {
             display: none !important;
           }
           .wrv-letter-stage {
             padding: 0 !important;
+            margin: 0 !important;
+            overflow: visible !important;
             background: #ffffff !important;
             display: block !important;
           }
@@ -69,6 +78,8 @@ export function LetterPrintShell({
             width: 210mm !important;
             height: 297mm !important;
             overflow: hidden !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
           }
         }
       `}</style>
