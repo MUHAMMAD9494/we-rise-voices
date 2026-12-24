@@ -33,6 +33,17 @@ export function AdvocateQrCard({
   const qrPngDownload = `/api/advocates/${encodeURIComponent(advocate.slug)}/qr?format=png&download=1`;
   const qrSvgDownload = `/api/advocates/${encodeURIComponent(advocate.slug)}/qr?format=svg&download=1`;
 
+  const printQrCard = () => {
+    document.body.classList.add("wrv-printing-qr");
+    const cleanup = () => {
+      document.body.classList.remove("wrv-printing-qr");
+      window.removeEventListener("afterprint", cleanup);
+    };
+    window.addEventListener("afterprint", cleanup);
+    window.print();
+    setTimeout(cleanup, 2500);
+  };
+
   const copyProfileLink = async () => {
     try {
       const link = `${window.location.origin}/advocates/${advocate.slug}?ref=qr&code=${encodeURIComponent(advocate.code)}`;
@@ -160,7 +171,7 @@ export function AdvocateQrCard({
         </button>
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={printQrCard}
           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cobalt-900/15 bg-white px-3.5 py-2.5 text-xs font-bold text-cobalt-900 hover:bg-sand transition-colors cursor-pointer"
         >
           <Printer className="h-3.5 w-3.5" />

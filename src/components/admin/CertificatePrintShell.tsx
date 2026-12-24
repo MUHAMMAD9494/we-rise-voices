@@ -26,16 +26,52 @@ export function CertificatePrintShell({
 }: Props) {
   const [style, setStyle] = useState<CertificateStyle>(initialStyle);
   const [showQr, setShowQr] = useState<boolean>(initialShowQr);
+  const [preparing, setPreparing] = useState<boolean>(false);
+
+  const waitForAssets = async () => {
+    try {
+      if (document.fonts?.ready) await document.fonts.ready;
+    } catch {
+      /* ignore */
+    }
+    const imgs = Array.from(document.querySelectorAll<HTMLImageElement>(".wrv-cert-stage img"));
+    await Promise.all(
+      imgs.map(
+        (img) =>
+          new Promise<void>((resolve) => {
+            if (img.complete) {
+              if (typeof img.decode === "function") {
+                img.decode().then(() => resolve()).catch(() => resolve());
+              } else {
+                resolve();
+              }
+              return;
+            }
+            const done = () => resolve();
+            img.addEventListener("load", done, { once: true });
+            img.addEventListener("error", done, { once: true });
+            setTimeout(done, 4000);
+          })
+      )
+    );
+  };
+
+  const handlePrint = async () => {
+    setPreparing(true);
+    try {
+      await waitForAssets();
+      await new Promise((r) => setTimeout(r, 120));
+      window.print();
+    } finally {
+      setPreparing(false);
+    }
+  };
 
   useEffect(() => {
     if (!autoPrint) return;
     let cancelled = false;
     const trigger = async () => {
-      try {
-        if (document.fonts?.ready) await document.fonts.ready;
-      } catch {
-        /* ignore */
-      }
+      await waitForAssets();
       if (!cancelled) {
         setTimeout(() => {
           if (!cancelled) window.print();
@@ -62,12 +98,22 @@ export function CertificatePrintShell({
             margin: 0 !important;
             padding: 0 !important;
             width: 297mm !important;
-            height: auto !important;
+            height: ${isBatch ? "auto" : "209.5mm"} !important;
             min-height: 0 !important;
-            overflow: visible !important;
+            overflow: ${isBatch ? "visible" : "hidden"} !important;
             background: #ffffff !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+          }
+          iframe {
+            display: none !important;
+          }
+          .wrv-print-root {
+            min-height: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
           }
           .wrv-print-root, .wrv-print-root * {
             visibility: visible !important;
@@ -79,7 +125,8 @@ export function CertificatePrintShell({
             padding: 0 !important;
             margin: 0 !important;
             gap: 0 !important;
-            overflow: visible !important;
+            overflow: ${isBatch ? "visible" : "hidden"} !important;
+            height: ${isBatch ? "auto" : "209.5mm"} !important;
             background: #ffffff !important;
             display: block !important;
           }
@@ -89,16 +136,18 @@ export function CertificatePrintShell({
             box-shadow: none !important;
             border-radius: 0 !important;
             width: 297mm !important;
-            height: 210mm !important;
+            height: 209.5mm !important;
+            max-height: 209.5mm !important;
             overflow: hidden !important;
-            break-inside: avoid;
-            page-break-inside: avoid;
-            break-after: page;
-            page-break-after: always;
+            position: relative !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+            break-after: page !important;
+            page-break-after: always !important;
           }
           .wrv-cert-page-wrap:last-child {
-            break-after: auto;
-            page-break-after: auto;
+            break-after: auto !important;
+            page-break-after: auto !important;
           }
         }
       `}</style>
@@ -167,11 +216,18 @@ export function CertificatePrintShell({
 
             <button
               type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-full bg-sun-400 px-5 py-2 text-xs font-extrabold text-cobalt-950 shadow-lg hover:bg-sun-300 cursor-pointer"
+              onClick={() => void handlePrint()}
+              disabled={preparing}
+              className="inline-flex items-center gap-1.5 rounded-full bg-sun-400 px-5 py-2 text-xs font-extrabold text-cobalt-950 shadow-lg hover:bg-sun-300 disabled:opacity-70 cursor-pointer"
             >
               <Printer className="h-4 w-4" />
-              <span>{isBatch ? `Print / Save All ${items.length} PDF` : "Print / Save A4 PDF"}</span>
+              <span>
+                {preparing
+                  ? "Preparing PDF…"
+                  : isBatch
+                  ? `Print / Save All ${items.length} PDF`
+                  : "Print / Save A4 PDF"}
+              </span>
             </button>
           </div>
         </div>
