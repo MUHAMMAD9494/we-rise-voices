@@ -39,6 +39,7 @@ interface Props {
   canWrite: boolean;
   canDelete: boolean;
   onRefresh: () => Promise<void>;
+  onOpenCertificate?: (advocateId: string) => void;
 }
 
 interface AdvocateFormState {
@@ -140,6 +141,7 @@ export function AdvocatesManager({
   canWrite,
   canDelete,
   onRefresh,
+  onOpenCertificate,
 }: Props) {
   const lgaById = useMemo(() => new Map(lgas.map((l) => [l.id, l.name])), [lgas]);
   const [search, setSearch] = useState("");
@@ -383,15 +385,27 @@ export function AdvocatesManager({
                       <QrCode className="h-3.5 w-3.5" />
                       <span>QR</span>
                     </button>
-                    <a
-                      href={`/api/admin/advocates/${a.id}/certificate?type=certificate`}
-                      download
-                      title="Download Official Certificate of Service (PDF with embedded QR)"
-                      className="inline-flex items-center gap-1 rounded-lg border border-sun-400/50 bg-sun-50 px-2 py-1.5 text-[11px] font-bold text-amber-950 hover:bg-sun-100"
-                    >
-                      <Award className="h-3.5 w-3.5 text-amber-700" />
-                      <span className="hidden xl:inline">Cert</span>
-                    </a>
+                    {onOpenCertificate ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCertificate(a.id)}
+                        title="Open Official WE RISE VOICES Certificate Studio for this advocate"
+                        className="inline-flex items-center gap-1 rounded-lg border border-sun-400/50 bg-sun-50 px-2 py-1.5 text-[11px] font-bold text-amber-950 hover:bg-sun-100 cursor-pointer"
+                      >
+                        <Award className="h-3.5 w-3.5 text-amber-700" />
+                        <span className="hidden xl:inline">Cert</span>
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/admin/certificate?advocateId=${encodeURIComponent(a.id)}`}
+                        target="_blank"
+                        title="Open Official WE RISE VOICES Certificate for this advocate"
+                        className="inline-flex items-center gap-1 rounded-lg border border-sun-400/50 bg-sun-50 px-2 py-1.5 text-[11px] font-bold text-amber-950 hover:bg-sun-100"
+                      >
+                        <Award className="h-3.5 w-3.5 text-amber-700" />
+                        <span className="hidden xl:inline">Cert</span>
+                      </Link>
+                    )}
                     <a
                       href={`/api/admin/advocates/${a.id}/certificate?type=letter`}
                       download

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Award,
   BarChart3,
   BookOpen,
   Calendar,
@@ -64,11 +65,13 @@ import { EventsManager } from "./EventsManager";
 import { ResourcesManager } from "./ResourcesManager";
 import { GalleriesManager } from "./GalleriesManager";
 import { ReportsAndAnalyticsManager } from "./ReportsAndAnalyticsManager";
+import { CertificatesStudioManager } from "./CertificatesStudioManager";
 import { formatDate } from "@/lib/utils";
 
 type TabId =
   | "overview"
   | "advocates"
+  | "certificates"
   | "applications"
   | "map"
   | "director"
@@ -138,6 +141,7 @@ export function AdminDashboard() {
   const router = useRouter();
   const [data, setData] = useState<OverviewData | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
+  const [certAdvocateId, setCertAdvocateId] = useState<string | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -208,6 +212,7 @@ export function AdminDashboard() {
   const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "advocates", label: "Advocates & QR", icon: Users, badge: data.summary.total_advocates },
+    { id: "certificates", label: "Certificates", icon: Award },
     { id: "applications", label: "Applications", icon: UserPlus, badge: data.summary.pending_applications || undefined },
     { id: "map", label: "Geographical Map", icon: Map, badge: data.summary.represented_lgas },
     { id: "director", label: "Executive Director", icon: UserRound },
@@ -387,6 +392,7 @@ export function AdminDashboard() {
                   <div className="grid gap-2">
                     {[
                       { label: "Manage Advocates & Bulk QR Export", target: "advocates" as TabId },
+                      { label: "Generate & Batch Print Official Certificates", target: "certificates" as TabId },
                       { label: "Review Advocate Applications (/join)", target: "applications" as TabId },
                       { label: "Manage Borno (27 LGAs), North-East & National Maps", target: "map" as TabId },
                       { label: "Edit Executive Director Welcome, Bio & ED QR", target: "director" as TabId },
@@ -449,6 +455,19 @@ export function AdminDashboard() {
               canWrite={has("advocates:write")}
               canDelete={has("advocates:delete")}
               onRefresh={load}
+              onOpenCertificate={(advId) => {
+                setCertAdvocateId(advId);
+                setTab("certificates");
+              }}
+            />
+          )}
+
+          {tab === "certificates" && (
+            <CertificatesStudioManager
+              advocates={data.advocates}
+              executiveDirector={data.executive_director}
+              settings={data.settings}
+              initialAdvocateId={certAdvocateId}
             />
           )}
 
