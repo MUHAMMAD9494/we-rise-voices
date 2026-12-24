@@ -65,7 +65,7 @@ import { EventsManager } from "./EventsManager";
 import { ResourcesManager } from "./ResourcesManager";
 import { GalleriesManager } from "./GalleriesManager";
 import { ReportsAndAnalyticsManager } from "./ReportsAndAnalyticsManager";
-import { CertificatesStudioManager } from "./CertificatesStudioManager";
+import { CertificatesStudioManager, type StudioDocMode } from "./CertificatesStudioManager";
 import { formatDate } from "@/lib/utils";
 
 type TabId =
@@ -142,6 +142,7 @@ export function AdminDashboard() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
   const [certAdvocateId, setCertAdvocateId] = useState<string | null>(null);
+  const [certMode, setCertMode] = useState<StudioDocMode>("certificate");
   const [mobileNav, setMobileNav] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -212,7 +213,7 @@ export function AdminDashboard() {
   const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "advocates", label: "Advocates & QR", icon: Users, badge: data.summary.total_advocates },
-    { id: "certificates", label: "Certificates", icon: Award },
+    { id: "certificates", label: "Certificates & Letters", icon: Award },
     { id: "applications", label: "Applications", icon: UserPlus, badge: data.summary.pending_applications || undefined },
     { id: "map", label: "Geographical Map", icon: Map, badge: data.summary.represented_lgas },
     { id: "director", label: "Executive Director", icon: UserRound },
@@ -457,6 +458,12 @@ export function AdminDashboard() {
               onRefresh={load}
               onOpenCertificate={(advId) => {
                 setCertAdvocateId(advId);
+                setCertMode("certificate");
+                setTab("certificates");
+              }}
+              onOpenLetter={(advId) => {
+                setCertAdvocateId(advId);
+                setCertMode("letter");
                 setTab("certificates");
               }}
             />
@@ -465,9 +472,11 @@ export function AdminDashboard() {
           {tab === "certificates" && (
             <CertificatesStudioManager
               advocates={data.advocates}
+              lgas={data.lgas}
               executiveDirector={data.executive_director}
               settings={data.settings}
               initialAdvocateId={certAdvocateId}
+              initialMode={certMode}
             />
           )}
 

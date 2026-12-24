@@ -40,6 +40,7 @@ interface Props {
   canDelete: boolean;
   onRefresh: () => Promise<void>;
   onOpenCertificate?: (advocateId: string) => void;
+  onOpenLetter?: (advocateId: string) => void;
 }
 
 interface AdvocateFormState {
@@ -142,6 +143,7 @@ export function AdvocatesManager({
   canDelete,
   onRefresh,
   onOpenCertificate,
+  onOpenLetter,
 }: Props) {
   const lgaById = useMemo(() => new Map(lgas.map((l) => [l.id, l.name])), [lgas]);
   const [search, setSearch] = useState("");
@@ -406,15 +408,27 @@ export function AdvocatesManager({
                         <span className="hidden xl:inline">Cert</span>
                       </Link>
                     )}
-                    <a
-                      href={`/api/admin/advocates/${a.id}/certificate?type=letter`}
-                      download
-                      title="Download Official Verification Letter (PDF with embedded QR)"
-                      className="inline-flex items-center gap-1 rounded-lg border border-teal-500/30 bg-teal-50 px-2 py-1.5 text-[11px] font-bold text-teal-900 hover:bg-teal-100"
-                    >
-                      <FileText className="h-3.5 w-3.5 text-teal-700" />
-                      <span className="hidden xl:inline">Letter</span>
-                    </a>
+                    {onOpenLetter ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenLetter(a.id)}
+                        title="Open Official Verification Letter (ID Card Template) for this advocate"
+                        className="inline-flex items-center gap-1 rounded-lg border border-teal-500/30 bg-teal-50 px-2 py-1.5 text-[11px] font-bold text-teal-900 hover:bg-teal-100 cursor-pointer"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-teal-700" />
+                        <span className="hidden xl:inline">Letter</span>
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/admin/letter?advocateId=${encodeURIComponent(a.id)}`}
+                        target="_blank"
+                        title="Open Official Verification Letter (ID Card Template) for this advocate"
+                        className="inline-flex items-center gap-1 rounded-lg border border-teal-500/30 bg-teal-50 px-2 py-1.5 text-[11px] font-bold text-teal-900 hover:bg-teal-100"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-teal-700" />
+                        <span className="hidden xl:inline">Letter</span>
+                      </Link>
+                    )}
                     {a.is_published && !a.is_restricted && (
                       <Link
                         href={`/advocates/${a.slug}`}
