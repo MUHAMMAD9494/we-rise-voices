@@ -19,6 +19,7 @@ import { PublicShell } from "@/components/PublicShell";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
 import { getSettings } from "@/lib/queries";
+import { resolveSiteImages } from "@/lib/site-images";
 
 export const metadata: Metadata = {
   title: "Support Our Work",
@@ -68,7 +69,7 @@ export default async function SupportPage() {
             <div className="lg:col-span-5">
               <div className="overflow-hidden rounded-3xl border border-white/15 shadow-2xl">
                 <img
-                  src="/images/mentorship.jpg"
+                  src={resolveSiteImages(settings).support_banner}
                   alt="Mentorship and collaboration at WE RISE VOICES"
                   className="h-72 w-full object-cover"
                 />

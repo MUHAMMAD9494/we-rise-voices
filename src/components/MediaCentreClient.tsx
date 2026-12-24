@@ -18,6 +18,7 @@ interface Props {
   programmeNames: Record<string, { name: string; slug: string }>;
   initialSlug?: string;
   showSampleBadges: boolean;
+  fallbackThumb?: string;
 }
 
 export function MediaCentreClient({
@@ -27,6 +28,7 @@ export function MediaCentreClient({
   programmeNames,
   initialSlug,
   showSampleBadges,
+  fallbackThumb = "/images/studio.jpg",
 }: Props) {
   const { locale } = useI18n();
   const localizedDesc = (m: MediaItem) => {
@@ -72,7 +74,7 @@ export function MediaCentreClient({
         <div className="rounded-[2rem] border border-cobalt-900/12 bg-cobalt-950 p-5 sm:p-8 text-white shadow-2xl">
           <div className="grid gap-8 lg:grid-cols-12 items-center">
             <div className="lg:col-span-7">
-              <VideoEmbedPlayer key={active.id} item={active} />
+              <VideoEmbedPlayer key={active.id} item={active} fallbackThumb={fallbackThumb} />
             </div>
             <div className="lg:col-span-5 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
@@ -256,7 +258,7 @@ export function MediaCentreClient({
                   className="relative h-52 w-full overflow-hidden bg-cobalt-950 text-left cursor-pointer"
                 >
                   <img
-                    src={item.thumbnail_url || "/images/studio.jpg"}
+                    src={item.thumbnail_url || fallbackThumb}
                     alt={item.title}
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />

@@ -19,7 +19,22 @@ export async function PATCH(req: Request) {
   if ("error" in parsed) return fail(parsed.error, 422);
 
   const updated = await mutateDb((db) => {
-    db.settings = parsed.data;
+    const mergedImages = {
+      ...(db.settings.images ?? {}),
+      ...(parsed.data.images ?? {}),
+      hero_background:
+        parsed.data.hero.background_image ||
+        parsed.data.images?.hero_background ||
+        db.settings.images?.hero_background ||
+        "/images/hero-voices.jpg",
+    };
+    db.settings = {
+      ...db.settings,
+      ...parsed.data,
+      notifications: parsed.data.notifications ?? db.settings.notifications,
+      whatsapp: parsed.data.whatsapp ?? db.settings.whatsapp,
+      images: mergedImages as typeof db.settings.images,
+    };
     audit(db, auth.session, {
       action: "UPDATE",
       entity: "settings",

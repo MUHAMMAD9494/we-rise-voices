@@ -86,6 +86,22 @@ function migrate(db: Database): Database {
         "Get official advocacy campaigns, town hall invitations, and youth opportunities across Borno State directly on WhatsApp.",
     };
   }
+  db.settings.images = {
+    hero_background:
+      db.settings.hero?.background_image ||
+      db.settings.images?.hero_background ||
+      "/images/hero-voices.jpg",
+    hero_spotlight: db.settings.images?.hero_spotlight || "/images/recording.jpg",
+    home_storytelling: db.settings.images?.home_storytelling || "/images/storytelling.jpg",
+    home_workshop: db.settings.images?.home_workshop || "/images/workshop.jpg",
+    home_dialogue: db.settings.images?.home_dialogue || "/images/dialogue.jpg",
+    about_banner: db.settings.images?.about_banner || "/images/dialogue.jpg",
+    support_banner: db.settings.images?.support_banner || "/images/mentorship.jpg",
+    default_media_thumbnail:
+      db.settings.images?.default_media_thumbnail || "/images/studio.jpg",
+    default_programme_cover:
+      db.settings.images?.default_programme_cover || "/images/borno-sunrise.jpg",
+  };
   for (const ev of db.events) {
     if (!Array.isArray(ev.advocate_ids)) ev.advocate_ids = [];
     ev.summary_ha ??= "";

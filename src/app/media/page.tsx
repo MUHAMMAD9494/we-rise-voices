@@ -12,6 +12,7 @@ import {
   getPublicProgrammes,
   getSettings,
 } from "@/lib/queries";
+import { resolveSiteImages } from "@/lib/site-images";
 
 export const metadata: Metadata = {
   title: "Media, Videos & Stories",
@@ -63,6 +64,7 @@ export default async function MediaPage({
           programmeNames={programmeNames}
           initialSlug={sp.item}
           showSampleBadges={settings.show_sample_badges}
+          fallbackThumb={resolveSiteImages(settings).default_media_thumbnail}
         />
         <FieldGalleriesSection galleries={galleries} />
         <WhatsAppChannelBanner config={settings.whatsapp} />

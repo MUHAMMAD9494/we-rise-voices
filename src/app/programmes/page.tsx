@@ -5,6 +5,7 @@ import { ArrowRight, Calendar, Layers, Target } from "lucide-react";
 import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { Stagger, StaggerItem } from "@/components/Motion";
 import { getPublicProgrammes, getSettings } from "@/lib/queries";
+import { resolveSiteImages } from "@/lib/site-images";
 import { PROGRAMME_STATUS_LABELS, type Programme } from "@/lib/types";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ const ACCENT_OVERLAY: Record<Programme["accent"], string> = {
 
 export default async function ProgrammesPage() {
   const [settings, programmes] = await Promise.all([getSettings(), getPublicProgrammes()]);
+  const siteImages = resolveSiteImages(settings);
 
   return (
     <PublicShell settings={settings}>
@@ -51,7 +53,7 @@ export default async function ProgrammesPage() {
                 <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-cobalt-900/10 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl">
                   <div className="relative h-56 overflow-hidden">
                     <img
-                      src={prg.cover_image || "/images/borno-sunrise.jpg"}
+                      src={prg.cover_image || siteImages.default_programme_cover}
                       alt={prg.name}
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />

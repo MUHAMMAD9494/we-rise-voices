@@ -13,6 +13,7 @@ import {
   Film,
   Handshake,
   History,
+  Image as ImageIcon,
   Inbox,
   Layers,
   LayoutDashboard,
@@ -66,6 +67,8 @@ import { ResourcesManager } from "./ResourcesManager";
 import { GalleriesManager } from "./GalleriesManager";
 import { ReportsAndAnalyticsManager } from "./ReportsAndAnalyticsManager";
 import { CertificatesStudioManager, type StudioDocMode } from "./CertificatesStudioManager";
+import { SiteImagesManager } from "./SiteImagesManager";
+import { SITE_IMAGE_SLOTS, isAiDefaultImage, resolveSiteImages } from "@/lib/site-images";
 import { formatDate } from "@/lib/utils";
 
 type TabId =
@@ -83,6 +86,7 @@ type TabId =
   | "partners"
   | "enquiries"
   | "reports"
+  | "images"
   | "content"
   | "security";
 
@@ -209,6 +213,10 @@ export function AdminDashboard() {
   }
 
   const has = (p: Permission) => data.permissions.includes(p);
+  const resolvedImages = resolveSiteImages(data.settings);
+  const aiPhotosRemaining = SITE_IMAGE_SLOTS.filter((s) =>
+    isAiDefaultImage(resolvedImages[s.key])
+  ).length;
 
   const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -225,6 +233,7 @@ export function AdminDashboard() {
     { id: "partners", label: "Partners", icon: Handshake, badge: data.summary.current_partners },
     { id: "enquiries", label: "Enquiries Inbox", icon: Inbox, badge: data.summary.new_enquiries || undefined },
     { id: "reports", label: "Reports & Backup", icon: BarChart3 },
+    { id: "images", label: "Site Photos", icon: ImageIcon, badge: aiPhotosRemaining || undefined },
     { id: "content", label: "Content & Stats", icon: Settings },
     { id: "security", label: "Users & Audit Logs", icon: ShieldCheck },
   ];
@@ -393,6 +402,7 @@ export function AdminDashboard() {
                   <div className="grid gap-2">
                     {[
                       { label: "Manage Advocates & Bulk QR Export", target: "advocates" as TabId },
+                      { label: "Replace Website AI Photos with Real Photography", target: "images" as TabId },
                       { label: "Generate & Batch Print Official Certificates", target: "certificates" as TabId },
                       { label: "Review Advocate Applications (/join)", target: "applications" as TabId },
                       { label: "Manage Borno (27 LGAs), North-East & National Maps", target: "map" as TabId },
@@ -602,6 +612,14 @@ export function AdminDashboard() {
             <EnquiriesManager
               enquiries={data.enquiries}
               canWrite={has("enquiries:write")}
+              onRefresh={load}
+            />
+          )}
+
+          {tab === "images" && (
+            <SiteImagesManager
+              settings={data.settings}
+              canWrite={has("content:write")}
               onRefresh={load}
             />
           )}

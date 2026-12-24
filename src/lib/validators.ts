@@ -357,6 +357,34 @@ export const settingsSchema = z.object({
       description: trimmed(400).default(""),
     })
     .optional(),
+  images: z
+    .object({
+      hero_background: imageRef.default("/images/hero-voices.jpg"),
+      hero_spotlight: imageRef.default("/images/recording.jpg"),
+      home_storytelling: imageRef.default("/images/storytelling.jpg"),
+      home_workshop: imageRef.default("/images/workshop.jpg"),
+      home_dialogue: imageRef.default("/images/dialogue.jpg"),
+      about_banner: imageRef.default("/images/dialogue.jpg"),
+      support_banner: imageRef.default("/images/mentorship.jpg"),
+      default_media_thumbnail: imageRef.default("/images/studio.jpg"),
+      default_programme_cover: imageRef.default("/images/borno-sunrise.jpg"),
+    })
+    .optional(),
+});
+
+export const siteImagesUpdateSchema = z.object({
+  images: z.object({
+    hero_background: imageRef.default("/images/hero-voices.jpg"),
+    hero_spotlight: imageRef.default("/images/recording.jpg"),
+    home_storytelling: imageRef.default("/images/storytelling.jpg"),
+    home_workshop: imageRef.default("/images/workshop.jpg"),
+    home_dialogue: imageRef.default("/images/dialogue.jpg"),
+    about_banner: imageRef.default("/images/dialogue.jpg"),
+    support_banner: imageRef.default("/images/mentorship.jpg"),
+    default_media_thumbnail: imageRef.default("/images/studio.jpg"),
+    default_programme_cover: imageRef.default("/images/borno-sunrise.jpg"),
+  }),
+  sync_legacy_ai_refs: z.boolean().default(true),
 });
 
 export const userCreateSchema = z.object({

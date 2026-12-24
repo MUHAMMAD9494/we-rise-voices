@@ -36,6 +36,7 @@ import { AdvocateQrCard } from "./AdvocateQrCard";
 import { SampleBadge } from "./PublicShell";
 import { WhatsAppChannelBanner } from "./WhatsAppChannelBanner";
 import { getEmbed } from "@/lib/embeds";
+import { resolveSiteImages } from "@/lib/site-images";
 import { cn, formatDate } from "@/lib/utils";
 
 interface HomeClientProps {
@@ -70,6 +71,7 @@ export function HomeClient({
   partners,
 }: HomeClientProps) {
   const reduced = useReducedMotion();
+  const siteImages = resolveSiteImages(settings);
   const { scrollY } = useScroll();
   const heroBgY = useTransform(scrollY, [0, 700], [0, reduced ? 0 : 90]);
 
@@ -103,7 +105,7 @@ export function HomeClient({
             />
           ) : (
             <img
-              src={settings.hero.background_image || "/images/hero-voices.jpg"}
+              src={siteImages.hero_background}
               alt=""
               className="h-full w-full object-cover object-[70%_center] opacity-60"
             />
@@ -250,7 +252,7 @@ export function HomeClient({
                 <div className="flex items-center gap-3.5">
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl">
                     <img
-                      src={activeMedia?.thumbnail_url || "/images/recording.jpg"}
+                      src={activeMedia?.thumbnail_url || siteImages.hero_spotlight}
                       alt=""
                       className="h-full w-full object-cover"
                     />
@@ -323,7 +325,7 @@ export function HomeClient({
             <div className="relative grid grid-cols-12 gap-4">
               <div className="col-span-8 overflow-hidden rounded-3xl shadow-xl">
                 <img
-                  src="/images/storytelling.jpg"
+                  src={siteImages.home_storytelling}
                   alt="Young WE RISE VOICES storyteller interviewing a community elder"
                   className="h-72 sm:h-80 w-full object-cover transition-transform duration-700 hover:scale-105"
                 />
@@ -331,7 +333,7 @@ export function HomeClient({
               <div className="col-span-4 flex flex-col gap-4">
                 <div className="flex-1 overflow-hidden rounded-3xl shadow-lg">
                   <img
-                    src="/images/workshop.jpg"
+                    src={siteImages.home_workshop}
                     alt="Youth digital advocacy workshop"
                     className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                   />
@@ -345,7 +347,7 @@ export function HomeClient({
               </div>
               <div className="col-span-5 overflow-hidden rounded-3xl shadow-lg">
                 <img
-                  src="/images/dialogue.jpg"
+                  src={siteImages.home_dialogue}
                   alt="Youth community dialogue session"
                   className="h-44 w-full object-cover transition-transform duration-700 hover:scale-105"
                 />
@@ -519,7 +521,11 @@ export function HomeClient({
         {activeMedia ? (
           <div className="grid gap-6 lg:grid-cols-12 items-start">
             <div className="lg:col-span-8 space-y-4">
-              <VideoEmbedPlayer key={activeMedia.id} item={activeMedia} />
+              <VideoEmbedPlayer
+                key={activeMedia.id}
+                item={activeMedia}
+                fallbackThumb={siteImages.default_media_thumbnail}
+              />
               <div className="flex flex-wrap items-start justify-between gap-4 rounded-3xl border border-cobalt-900/10 bg-white p-6 shadow-sm">
                 <div className="space-y-2 max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2">
@@ -563,7 +569,7 @@ export function HomeClient({
                     >
                       <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-cobalt-950">
                         <img
-                          src={item.thumbnail_url || "/images/studio.jpg"}
+                          src={item.thumbnail_url || siteImages.default_media_thumbnail}
                           alt={item.title}
                           className="h-full w-full object-cover"
                         />
@@ -746,7 +752,7 @@ export function HomeClient({
                 >
                   <div className="relative h-52 overflow-hidden">
                     <img
-                      src={prg.cover_image || "/images/borno-sunrise.jpg"}
+                      src={prg.cover_image || siteImages.default_programme_cover}
                       alt={prg.name}
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />

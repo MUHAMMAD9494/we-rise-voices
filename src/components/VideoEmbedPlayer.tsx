@@ -9,15 +9,17 @@ import { cn } from "@/lib/utils";
 export function VideoEmbedPlayer({
   item,
   autoExpand = false,
+  fallbackThumb = "/images/studio.jpg",
   className,
 }: {
   item: MediaItem;
   autoExpand?: boolean;
+  fallbackThumb?: string;
   className?: string;
 }) {
   const [playing, setPlaying] = useState(autoExpand);
   const embed = getEmbed(item.video_url, { autoplay: true });
-  const thumb = item.thumbnail_url || embed.thumbnail || "/images/studio.jpg";
+  const thumb = item.thumbnail_url || embed.thumbnail || fallbackThumb;
   const hasVideo = Boolean(item.video_url && embed.embedUrl);
 
   return (

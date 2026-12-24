@@ -19,6 +19,7 @@ import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { MbgLogo } from "@/components/BrandLogos";
 import { Reveal, Stagger, StaggerItem } from "@/components/Motion";
 import { getExecutiveDirector, getSettings } from "@/lib/queries";
+import { resolveSiteImages } from "@/lib/site-images";
 
 export const metadata: Metadata = {
   title: "About Us — Mission, Vision & Values",
@@ -46,6 +47,7 @@ const VALUE_ACCENTS = [
 
 export default async function AboutPage() {
   const [settings, director] = await Promise.all([getSettings(), getExecutiveDirector()]);
+  const siteImages = resolveSiteImages(settings);
 
   return (
     <PublicShell settings={settings}>
@@ -72,7 +74,7 @@ export default async function AboutPage() {
             <div className="lg:col-span-5">
               <div className="overflow-hidden rounded-3xl border border-white/15 shadow-2xl">
                 <img
-                  src="/images/dialogue.jpg"
+                  src={siteImages.about_banner}
                   alt="Youth dialogue hosted by WE RISE VOICES"
                   className="h-72 w-full object-cover sm:h-80"
                 />

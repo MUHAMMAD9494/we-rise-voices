@@ -22,6 +22,7 @@ import {
   getSettings,
 } from "@/lib/queries";
 import { PROGRAMME_STATUS_LABELS } from "@/lib/types";
+import { resolveSiteImages } from "@/lib/site-images";
 import { formatDate } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -66,6 +67,7 @@ export default async function ProgrammeDetailPage({
   ]);
 
   if (!programme) notFound();
+  const siteImages = resolveSiteImages(settings);
 
   const relatedMedia = allMedia.filter(
     (m) => m.programme_id === programme.id || programme.media_ids.includes(m.id)
@@ -116,7 +118,7 @@ export default async function ProgrammeDetailPage({
             <div className="lg:col-span-5">
               <div className="overflow-hidden rounded-3xl border border-white/15 shadow-2xl">
                 <img
-                  src={programme.cover_image || "/images/borno-sunrise.jpg"}
+                  src={programme.cover_image || siteImages.default_programme_cover}
                   alt={programme.name}
                   className="h-64 w-full object-cover sm:h-72"
                 />
@@ -216,7 +218,7 @@ export default async function ProgrammeDetailPage({
                       className="group overflow-hidden rounded-2xl border border-cobalt-900/10 bg-canvas hover:shadow-md transition-all"
                     >
                       <img
-                        src={m.thumbnail_url || "/images/studio.jpg"}
+                        src={m.thumbnail_url || siteImages.default_media_thumbnail}
                         alt={m.title}
                         className="h-40 w-full object-cover"
                       />

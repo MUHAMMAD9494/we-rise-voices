@@ -7,6 +7,7 @@ import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { AdvocateAvatar } from "@/components/AdvocateAvatar";
 import { AdvocateQrCard } from "@/components/AdvocateQrCard";
 import { getLgaSummary, getPublicAdvocates, getPublicMedia, getSettings } from "@/lib/queries";
+import { resolveSiteImages } from "@/lib/site-images";
 import { COVERAGE_LABELS, EDUCATION_LABELS } from "@/lib/types";
 
 export async function generateMetadata({
@@ -190,7 +191,7 @@ export default async function LgaProfilePage({
                   className="group overflow-hidden rounded-3xl border border-cobalt-900/10 bg-white shadow-sm hover:shadow-lg transition-all"
                 >
                   <img
-                    src={m.thumbnail_url || "/images/studio.jpg"}
+                    src={m.thumbnail_url || resolveSiteImages(settings).default_media_thumbnail}
                     alt={m.title}
                     className="h-44 w-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />

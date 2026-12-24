@@ -23,6 +23,7 @@ import { QrVerifiedBanner } from "@/components/QrVerifiedBanner";
 import { ShareBar } from "@/components/ShareBar";
 import { getAdvocatePortfolio, getPublicAdvocate, getSettings } from "@/lib/queries";
 import { EDUCATION_LABELS, LEADERSHIP_LABELS } from "@/lib/types";
+import { resolveSiteImages } from "@/lib/site-images";
 import { formatDate } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -64,6 +65,7 @@ export default async function AdvocateProfilePage({
   ]);
 
   if (!advocate) notFound();
+  const siteImages = resolveSiteImages(settings);
 
   const portfolio = await getAdvocatePortfolio(advocate.id);
   const relatedMedia = portfolio.media;
@@ -259,7 +261,7 @@ export default async function AdvocateProfilePage({
                       className="group overflow-hidden rounded-2xl border border-cobalt-900/10 bg-canvas hover:shadow-md transition-all"
                     >
                       <img
-                        src={m.thumbnail_url || "/images/studio.jpg"}
+                        src={m.thumbnail_url || siteImages.default_media_thumbnail}
                         alt={m.title}
                         className="h-36 w-full object-cover"
                       />
@@ -319,7 +321,7 @@ export default async function AdvocateProfilePage({
                       className="group overflow-hidden rounded-2xl border border-cobalt-900/10 bg-canvas hover:shadow-md transition-all"
                     >
                       <img
-                        src={gal.photos[0]?.url || "/images/borno-sunrise.jpg"}
+                        src={gal.photos[0]?.url || siteImages.default_programme_cover}
                         alt={gal.title}
                         className="h-36 w-full object-cover"
                       />

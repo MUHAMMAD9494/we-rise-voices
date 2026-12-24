@@ -448,6 +448,18 @@ export interface WhatsAppChannelSettings {
   description: string;
 }
 
+export interface SiteImages {
+  hero_background: string;
+  hero_spotlight: string;
+  home_storytelling: string;
+  home_workshop: string;
+  home_dialogue: string;
+  about_banner: string;
+  support_banner: string;
+  default_media_thumbnail: string;
+  default_programme_cover: string;
+}
+
 export interface AnalyticsState {
   qr_scans_total: number;
   qr_scans_by_code: Record<string, number>;
@@ -560,6 +572,7 @@ export interface SiteSettings {
   show_sample_badges: boolean;
   notifications?: NotificationSettings;
   whatsapp?: WhatsAppChannelSettings;
+  images?: SiteImages;
 }
 
 export interface AuditLog {
