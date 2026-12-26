@@ -106,9 +106,9 @@ export function AdvocatePostSheet({
 
   const portraitSize = isSquare ? 286 : 368;
   const rosetteCx = W / 2;
-  const rosetteCy = isSquare ? 500 : 620;
-  const rosetteR1 = isSquare ? 220 : 270;
-  const rosetteR2 = isSquare ? 155 : 190;
+  const rosetteCy = isSquare ? 478 : 568;
+  const rosetteR1 = isSquare ? 214 : 264;
+  const rosetteR2 = isSquare ? 155 : 192;
 
   const geom = useMemo(() => {
     const outerWaves = Array.from({ length: 6 }, (_, i) =>

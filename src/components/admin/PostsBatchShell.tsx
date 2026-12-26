@@ -21,6 +21,7 @@ import {
   type PostFormat,
   type PostStyle,
 } from "./AdvocatePostSheet";
+import { downloadBulkPostsZip } from "@/lib/client-posts-zip";
 
 interface Props {
   items: AdvocatePostData[];
@@ -44,6 +45,7 @@ export function PostsBatchShell({
   const [showQr, setShowQr] = useState<boolean>(initialShowQr);
   const [group, setGroup] = useState<"published" | "active" | "alumni" | "all">(initialGroup);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
 
   const visibleItems = useMemo(() => {
     if (group === "active") return items.filter((i) => i.status === "active");
@@ -54,7 +56,36 @@ export function PostsBatchShell({
   const activeCount = items.filter((i) => i.status === "active").length;
   const alumniCount = items.filter((i) => i.status === "alumni").length;
 
-  const zipUrl = `/api/admin/advocates/post-cards-zip?group=${encodeURIComponent(group)}&style=${style}&format=${format}&qr=${showQr ? "1" : "0"}`;
+  const handleDownloadAllZip = async () => {
+    if (visibleItems.length === 0) return;
+    setZipProgress({ done: 0, total: visibleItems.length });
+    try {
+      await downloadBulkPostsZip({
+        items: visibleItems.map((i) => ({
+          id: i.id,
+          slug: i.slug,
+          code: i.code,
+          fullName: i.fullName,
+          position: i.position,
+          locationLabel: i.locationLabel,
+          status: i.status,
+          cohort: i.cohort || "",
+        })),
+        groupLabel: group,
+        style,
+        format,
+        showQr,
+        titleCase: true,
+        verificationEmail: visibleItems[0]?.verificationEmail || "",
+        siteOrigin,
+        onProgress: (done, total) => setZipProgress({ done, total }),
+      });
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Could not generate ZIP archive.");
+    } finally {
+      setZipProgress(null);
+    }
+  };
 
   const singlePngUrl = (item: AdvocatePostData) =>
     `/api/admin/advocates/post-card?advocateId=${encodeURIComponent(item.id)}&style=${style}&format=${format}&qr=${showQr ? "1" : "0"}&download=1`;
@@ -224,14 +255,19 @@ export function PostsBatchShell({
               <span>{showQr ? "QR On" : "QR Off"}</span>
             </button>
 
-            <a
-              href={zipUrl}
-              download
-              className="inline-flex items-center gap-1.5 rounded-full bg-sun-400 px-4 py-2 text-xs font-extrabold text-cobalt-950 shadow-lg hover:bg-sun-300"
+            <button
+              type="button"
+              disabled={!!zipProgress || visibleItems.length === 0}
+              onClick={() => void handleDownloadAllZip()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-sun-400 px-4 py-2 text-xs font-extrabold text-cobalt-950 shadow-lg hover:bg-sun-300 disabled:opacity-70 cursor-pointer"
             >
               <Package className="h-4 w-4" />
-              <span>Download All {visibleItems.length} PNGs (ZIP)</span>
-            </a>
+              <span>
+                {zipProgress
+                  ? `Generating ${zipProgress.done}/${zipProgress.total}…`
+                  : `Download All ${visibleItems.length} PNGs (ZIP)`}
+              </span>
+            </button>
 
             <button
               type="button"

@@ -24,6 +24,7 @@ import { formatDate } from "@/lib/utils";
 import { CertificateSheet, type CertificateStyle } from "./CertificateSheet";
 import { LetterSheet } from "./LetterSheet";
 import { AdvocatePostSheet, type PostFormat } from "./AdvocatePostSheet";
+import { downloadBulkPostsZip } from "@/lib/client-posts-zip";
 
 export type StudioDocMode = "certificate" | "letter" | "post";
 
@@ -101,6 +102,7 @@ export function CertificatesStudioManager({
   const [postHeadline, setPostHeadline] = useState<string>("");
   const [postTagline, setPostTagline] = useState<string>("");
   const [copiedCaption, setCopiedCaption] = useState<boolean>(false);
+  const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
 
   // Letter-specific editable controls
   const [salutation, setSalutation] = useState<string>("TO WHOM IT MAY CONCERN,");
@@ -261,17 +263,47 @@ export function CertificatesStudioManager({
     return `/api/admin/advocates/post-card?${qs.toString()}`;
   };
 
-  const buildPostsZipUrl = () => {
-    const qs = new URLSearchParams();
-    qs.set("group", postGroup);
-    qs.set("style", style);
-    qs.set("format", postFormat);
-    qs.set("qr", showPostQr ? "1" : "0");
-    qs.set("case", titleCase ? "title" : "raw");
-    if (postHeadline.trim()) qs.set("headline", postHeadline.trim());
-    if (postTagline.trim()) qs.set("tagline", postTagline.trim());
-    if (verificationEmail.trim()) qs.set("email", verificationEmail.trim());
-    return `/api/admin/advocates/post-cards-zip?${qs.toString()}`;
+  const handleDownloadBulkPostsZip = async () => {
+    const targetList =
+      postGroup === "active"
+        ? publishedList.filter((a) => a.status === "active")
+        : postGroup === "alumni"
+        ? publishedList.filter((a) => a.status === "alumni")
+        : publishedList;
+    if (targetList.length === 0) return;
+    setZipProgress({ done: 0, total: targetList.length });
+    try {
+      const origin =
+        typeof window !== "undefined"
+          ? window.location.origin
+          : "https://we-rise-voices.wrv-ng.workers.dev";
+      await downloadBulkPostsZip({
+        items: targetList.map((a) => ({
+          id: a.id,
+          slug: a.slug,
+          code: a.code,
+          fullName: titleCase ? toTitleCase(a.full_name) : a.full_name,
+          position: a.position,
+          locationLabel: `${lgaNameMap.get(a.lga_id) || a.lga_id || a.state}, ${a.state}`,
+          status: a.status,
+          cohort: a.cohort || "",
+        })),
+        groupLabel: postGroup,
+        style,
+        format: postFormat,
+        showQr: showPostQr,
+        titleCase,
+        headline: postHeadline,
+        tagline: postTagline,
+        verificationEmail,
+        siteOrigin: origin,
+        onProgress: (done, total) => setZipProgress({ done, total }),
+      });
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Could not generate ZIP archive.");
+    } finally {
+      setZipProgress(null);
+    }
   };
 
   const buildPostsGalleryUrl = () => {
@@ -401,14 +433,19 @@ export function CertificatesStudioManager({
                 <Layers className="h-3.5 w-3.5" />
                 <span>View All {postGroupCount} Posts Gallery</span>
               </a>
-              <a
-                href={buildPostsZipUrl()}
-                download
-                className="inline-flex items-center gap-2 rounded-full bg-sun-400 px-5 py-2.5 text-xs font-extrabold text-cobalt-950 shadow hover:bg-sun-300 transition-colors"
+              <button
+                type="button"
+                disabled={!!zipProgress || postGroupCount === 0}
+                onClick={() => void handleDownloadBulkPostsZip()}
+                className="inline-flex items-center gap-2 rounded-full bg-sun-400 px-5 py-2.5 text-xs font-extrabold text-cobalt-950 shadow hover:bg-sun-300 disabled:opacity-70 transition-colors cursor-pointer"
               >
                 <Package className="h-4 w-4" />
-                <span>Download All {postGroupCount} PNGs (ZIP)</span>
-              </a>
+                <span>
+                  {zipProgress
+                    ? `Generating ${zipProgress.done}/${zipProgress.total} PNGs…`
+                    : `Download All ${postGroupCount} PNGs (ZIP)`}
+                </span>
+              </button>
               {selectedAdv && (
                 <a
                   href={buildPostPngUrl(true)}
