@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
+  Award,
   Compass,
   Film,
   GraduationCap,
@@ -46,6 +47,7 @@ interface HomeClientProps {
   lgas: LgaSummary[];
   states: StateSummary[];
   advocates: PublicAdvocate[];
+  alumni?: PublicAdvocate[];
   media: MediaItem[];
   programmes: Programme[];
   partners: PublicPartner[];
@@ -66,6 +68,7 @@ export function HomeClient({
   lgas,
   states,
   advocates,
+  alumni = [],
   media,
   programmes,
   partners,
@@ -715,6 +718,65 @@ export function HomeClient({
               </p>
             </div>
           )}
+
+          {/* Separate Heritage Alumni Network Banner & Preview */}
+          <Reveal className="mt-14">
+            <div className="relative overflow-hidden rounded-[2rem] border-2 border-[#F6B828]/45 bg-gradient-to-br from-[#061830] via-[#0A2C56] to-[#123868] p-7 sm:p-10 text-white shadow-xl">
+              <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#F6B828]/15 blur-3xl" />
+              <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+                <div className="max-w-xl space-y-3">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#F6B828]/45 bg-[#F6B828]/15 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#FCD34D]">
+                    <Award className="h-3.5 w-3.5 text-[#F6B828]" />
+                    <span>WE RISE VOICES · Alumni Network</span>
+                  </span>
+                  <h3 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
+                    Honouring our distinguished{" "}
+                    <span className="font-serif italic font-normal text-[#F6B828]">
+                      Alumni Fellows.
+                    </span>
+                  </h3>
+                  <p className="text-sm leading-relaxed text-amber-50/80">
+                    Dedicated separately from our active cohort — celebrate former WE RISE VOICES advocates who completed their active tenure and continue advancing positive social change.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  {alumni.length > 0 && (
+                    <div className="flex items-center gap-3">
+                      <div className="flex -space-x-3">
+                        {alumni.slice(0, 4).map((al) => (
+                          <Link
+                            key={al.id}
+                            href={`/advocates/${al.slug}`}
+                            title={`${al.full_name} — Alumni Fellow`}
+                            className="rounded-2xl ring-2 ring-[#F6B828] bg-white transition-transform hover:scale-105 hover:z-10"
+                          >
+                            <AdvocateAvatar name={al.full_name} photoUrl={al.photo_url} size="sm" />
+                          </Link>
+                        ))}
+                      </div>
+                      <div className="text-xs">
+                        <p className="font-display font-extrabold text-[#F6B828]">
+                          {alumni.length} Verified {alumni.length === 1 ? "Alumnus" : "Alumni"}
+                        </p>
+                        <p className="text-[11px] text-amber-100/75 truncate max-w-[180px]">
+                          {alumni.slice(0, 2).map((a) => a.full_name).join(", ")}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <Link
+                    href="/alumni"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F6B828] px-6 py-3 text-xs sm:text-sm font-extrabold text-[#0A2C56] shadow-lg hover:bg-amber-300 transition-colors shrink-0"
+                  >
+                    <span>Explore Alumni Network</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 

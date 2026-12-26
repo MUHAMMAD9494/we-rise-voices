@@ -36,6 +36,7 @@ export async function GET() {
   const summary = {
     total_advocates: db.advocates.length,
     active_advocates: db.advocates.filter((a) => a.status === "active").length,
+    alumni_advocates: db.advocates.filter((a) => a.status === "alumni").length,
     published_advocates: db.advocates.filter(isAdvocatePublic).length,
     represented_lgas: lgaSummaries.filter((l) => l.status === "active").length,
     developing_lgas: lgaSummaries.filter((l) => l.status === "developing").length,

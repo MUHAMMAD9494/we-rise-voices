@@ -96,6 +96,7 @@ interface OverviewData {
   summary: {
     total_advocates: number;
     active_advocates: number;
+    alumni_advocates?: number;
     published_advocates: number;
     represented_lgas: number;
     developing_lgas: number;
@@ -220,8 +221,8 @@ export function AdminDashboard() {
 
   const navItems: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "advocates", label: "Advocates & QR", icon: Users, badge: data.summary.total_advocates },
-    { id: "certificates", label: "Certificates & Letters", icon: Award },
+    { id: "advocates", label: "Advocates & Alumni", icon: Users, badge: data.summary.total_advocates },
+    { id: "certificates", label: "Certificates, Letters & Posts", icon: Award },
     { id: "applications", label: "Applications", icon: UserPlus, badge: data.summary.pending_applications || undefined },
     { id: "map", label: "Geographical Map", icon: Map, badge: data.summary.represented_lgas },
     { id: "director", label: "Executive Director", icon: UserRound },
@@ -239,7 +240,11 @@ export function AdminDashboard() {
   ];
 
   const kpis = [
-    { label: "Total Advocates", value: data.summary.total_advocates, sub: `${data.summary.active_advocates} active · ${data.summary.published_advocates} published` },
+    {
+      label: "Total Advocates",
+      value: data.summary.total_advocates,
+      sub: `${data.summary.active_advocates} active · ${data.summary.alumni_advocates ?? 0} alumni · ${data.summary.published_advocates} published`,
+    },
     { label: "Represented LGAs", value: `${data.summary.represented_lgas}/27`, sub: `${data.summary.developing_lgas} developing` },
     { label: "Published Videos", value: data.summary.published_videos, sub: `${data.summary.total_videos} total media items` },
     { label: "Programmes", value: data.summary.total_programmes, sub: `${data.summary.published_programmes} published` },
@@ -401,9 +406,10 @@ export function AdminDashboard() {
                   <h2 className="font-display text-lg font-extrabold text-cobalt-950">Quick Actions</h2>
                   <div className="grid gap-2">
                     {[
-                      { label: "Manage Advocates & Bulk QR Export", target: "advocates" as TabId },
+                      { label: "Manage Advocates, Alumni & Bulk QR Export", target: "advocates" as TabId },
                       { label: "Replace Website AI Photos with Real Photography", target: "images" as TabId },
-                      { label: "Generate & Batch Print Official Certificates", target: "certificates" as TabId },
+                      { label: "Generate & Batch Print Official Certificates", target: "certificates" as TabId, mode: "certificate" as StudioDocMode },
+                      { label: "Download All Advocate Spotlight Social Posts (PNG ZIP)", target: "certificates" as TabId, mode: "post" as StudioDocMode },
                       { label: "Review Advocate Applications (/join)", target: "applications" as TabId },
                       { label: "Manage Borno (27 LGAs), North-East & National Maps", target: "map" as TabId },
                       { label: "Edit Executive Director Welcome, Bio & ED QR", target: "director" as TabId },
@@ -415,7 +421,10 @@ export function AdminDashboard() {
                       <button
                         key={act.label}
                         type="button"
-                        onClick={() => setTab(act.target)}
+                        onClick={() => {
+                          if ("mode" in act && act.mode) setCertMode(act.mode);
+                          setTab(act.target);
+                        }}
                         className="w-full text-left rounded-xl border border-cobalt-900/10 bg-canvas px-4 py-3 text-xs font-bold text-cobalt-900 hover:bg-cobalt-50 hover:border-cobalt-600/30 transition-colors cursor-pointer"
                       >
                         {act.label} →
@@ -474,6 +483,11 @@ export function AdminDashboard() {
               onOpenLetter={(advId) => {
                 setCertAdvocateId(advId);
                 setCertMode("letter");
+                setTab("certificates");
+              }}
+              onOpenPost={(advId) => {
+                setCertAdvocateId(advId);
+                setCertMode("post");
                 setTab("certificates");
               }}
             />

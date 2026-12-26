@@ -44,6 +44,7 @@ export const advocateSchema = z.object({
   socials: z.array(social).max(8).transform((a) => a.filter((s) => s.url)),
   socials_approved: z.boolean(),
   status: z.enum(["active", "inactive", "alumni"]),
+  cohort: trimmed(80).optional().default(""),
   is_published: z.boolean(),
   is_restricted: z.boolean(),
   featured: z.boolean(),

@@ -82,6 +82,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       socials: input.socials,
       socials_approved: input.socials_approved,
       status: input.status,
+      cohort: input.cohort ?? "",
       is_published: input.is_published,
       is_restricted: input.is_restricted,
       featured: input.featured,

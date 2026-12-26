@@ -3,12 +3,19 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Award,
+  Check,
+  Copy,
+  Download,
   ExternalLink,
   FileText,
+  Image as ImageIcon,
   Layers,
+  Package,
   Printer,
   QrCode,
+  RectangleVertical,
   Sparkles,
+  Square,
   Wand2,
 } from "lucide-react";
 import type { Advocate, ExecutiveDirectorProfile, Lga, SiteSettings } from "@/lib/types";
@@ -16,13 +23,17 @@ import { LEADERSHIP_LABELS } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 import { CertificateSheet, type CertificateStyle } from "./CertificateSheet";
 import { LetterSheet } from "./LetterSheet";
+import { AdvocatePostSheet, type PostFormat } from "./AdvocatePostSheet";
 
-export type StudioDocMode = "certificate" | "letter";
+export type StudioDocMode = "certificate" | "letter" | "post";
 
 const CERT_PX_W = (297 * 96) / 25.4; // ~1122.52 px (A4 Landscape)
 const CERT_PX_H = (210 * 96) / 25.4; // ~793.70 px
 const LETTER_PX_W = (210 * 96) / 25.4; // ~793.70 px (A4 Portrait)
 const LETTER_PX_H = (297 * 96) / 25.4; // ~1122.52 px
+const POST_PX_W = 1080;
+const POST_PORTRAIT_H = 1350;
+const POST_SQUARE_H = 1080;
 
 function todayDisplay(): string {
   return new Date().toLocaleDateString("en-GB", {
@@ -82,6 +93,14 @@ export function CertificatesStudioManager({
   );
   const [showCertQr, setShowCertQr] = useState<boolean>(false);
   const [showLetterQr, setShowLetterQr] = useState<boolean>(true);
+
+  // Social Post-specific controls
+  const [postFormat, setPostFormat] = useState<PostFormat>("portrait");
+  const [postGroup, setPostGroup] = useState<"published" | "active" | "alumni">("published");
+  const [showPostQr, setShowPostQr] = useState<boolean>(true);
+  const [postHeadline, setPostHeadline] = useState<string>("");
+  const [postTagline, setPostTagline] = useState<string>("");
+  const [copiedCaption, setCopiedCaption] = useState<boolean>(false);
 
   // Letter-specific editable controls
   const [salutation, setSalutation] = useState<string>("TO WHOM IT MAY CONCERN,");
@@ -150,10 +169,18 @@ export function CertificatesStudioManager({
     }
   };
 
-  // Responsive scale calculation for crisp live preview (A4 Landscape for Certificate, A4 Portrait for Letter)
+  // Responsive scale calculation for crisp live preview
   const previewWrapRef = useRef<HTMLDivElement | null>(null);
-  const sheetW = docMode === "certificate" ? CERT_PX_W : LETTER_PX_W;
-  const sheetH = docMode === "certificate" ? CERT_PX_H : LETTER_PX_H;
+  const sheetW =
+    docMode === "certificate" ? CERT_PX_W : docMode === "letter" ? LETTER_PX_W : POST_PX_W;
+  const sheetH =
+    docMode === "certificate"
+      ? CERT_PX_H
+      : docMode === "letter"
+      ? LETTER_PX_H
+      : postFormat === "square"
+      ? POST_SQUARE_H
+      : POST_PORTRAIT_H;
   const [scale, setScale] = useState<number>(0.65);
 
   useEffect(() => {
@@ -162,15 +189,16 @@ export function CertificatesStudioManager({
     const recompute = () => {
       const w = node.clientWidth - 24;
       if (w > 0) {
-        const maxScale = docMode === "letter" ? Math.min(0.88, w / sheetW) : Math.min(1, w / sheetW);
-        setScale(Math.max(0.25, maxScale));
+        const cap = docMode === "post" ? 0.56 : docMode === "letter" ? 0.88 : 1;
+        const maxScale = Math.min(cap, w / sheetW);
+        setScale(Math.max(0.24, maxScale));
       }
     };
     recompute();
     const ro = new ResizeObserver(recompute);
     ro.observe(node);
     return () => ro.disconnect();
-  }, [docMode, sheetW]);
+  }, [docMode, sheetW, postFormat]);
 
   const buildCertUrl = (autoPrint: boolean) => {
     const qs = new URLSearchParams();
@@ -217,13 +245,84 @@ export function CertificatesStudioManager({
     return `/admin/letter?${qs.toString()}`;
   };
 
-  const publishedCount = advocates.filter(
+  const buildPostPngUrl = (download: boolean) => {
+    const qs = new URLSearchParams();
+    if (selectedAdv) qs.set("advocateId", selectedAdv.id);
+    qs.set("style", style);
+    qs.set("format", postFormat);
+    qs.set("qr", showPostQr ? "1" : "0");
+    qs.set("case", titleCase ? "title" : "raw");
+    if (recipientName.trim()) qs.set("name", recipientName.trim());
+    if (certificateId.trim()) qs.set("id", certificateId.trim());
+    if (postHeadline.trim()) qs.set("headline", postHeadline.trim());
+    if (postTagline.trim()) qs.set("tagline", postTagline.trim());
+    if (verificationEmail.trim()) qs.set("email", verificationEmail.trim());
+    if (download) qs.set("download", "1");
+    return `/api/admin/advocates/post-card?${qs.toString()}`;
+  };
+
+  const buildPostsZipUrl = () => {
+    const qs = new URLSearchParams();
+    qs.set("group", postGroup);
+    qs.set("style", style);
+    qs.set("format", postFormat);
+    qs.set("qr", showPostQr ? "1" : "0");
+    qs.set("case", titleCase ? "title" : "raw");
+    if (postHeadline.trim()) qs.set("headline", postHeadline.trim());
+    if (postTagline.trim()) qs.set("tagline", postTagline.trim());
+    if (verificationEmail.trim()) qs.set("email", verificationEmail.trim());
+    return `/api/admin/advocates/post-cards-zip?${qs.toString()}`;
+  };
+
+  const buildPostsGalleryUrl = () => {
+    const qs = new URLSearchParams();
+    qs.set("group", postGroup);
+    qs.set("style", style);
+    qs.set("format", postFormat);
+    qs.set("qr", showPostQr ? "1" : "0");
+    qs.set("case", titleCase ? "title" : "raw");
+    return `/admin/posts/batch?${qs.toString()}`;
+  };
+
+  const copySelectedCaption = async () => {
+    const name = recipientName.trim() || selectedAdv?.full_name || "Advocate";
+    const pos = selectedAdv?.position || "Youth Advocate";
+    const isAlum = selectedAdv?.status === "alumni";
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://we-rise-voices.wrv-ng.workers.dev";
+    const profileLink = selectedAdv
+      ? `${origin}/advocates/${selectedAdv.slug}?ref=qr&code=${encodeURIComponent(selectedAdv.code)}`
+      : `${origin}/advocates`;
+    const caption = isAlum
+      ? `Honouring Our Alumni Network — ${name}\n\nFormer ${pos} representing ${locationLabel}${selectedAdv?.cohort ? ` (${selectedAdv.cohort})` : ""}.\nCredential ID: ${certificateId || selectedAdv?.code || ""}\n\nWe celebrate the lasting impact of our WE RISE VOICES Alumni Fellows who continue advancing responsible youth leadership and community progress.\n\nVerify profile: ${profileLink}\n#WeRiseVoices #AlumniNetwork #FromLocalVoicesToGlobalImpact #AmplifyNotAttack #BornoYouth #MBGDynamic`
+      : `Meet Our Advocate — ${name}\n\nServing as ${pos} representing ${locationLabel} with WE RISE VOICES.\nOfficial Credential ID: ${certificateId || selectedAdv?.code || ""}\n\nTogether, we amplify local voices, promote human dignity, and drive positive social change — "Amplify, Not Attack."\n\nView official verified profile: ${profileLink}\n#WeRiseVoices #MeetOurAdvocates #FromLocalVoicesToGlobalImpact #AmplifyNotAttack #BornoYouth #MBGDynamic`;
+    try {
+      await navigator.clipboard.writeText(caption);
+      setCopiedCaption(true);
+      setTimeout(() => setCopiedCaption(false), 2200);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const publishedList = advocates.filter(
     (a) =>
       a.is_published &&
       !a.is_restricted &&
       a.consent.consent_obtained &&
       (!a.consent.is_minor || a.consent.guardian_consent)
-  ).length;
+  );
+  const publishedCount = publishedList.length;
+  const activePublishedCount = publishedList.filter((a) => a.status === "active").length;
+  const alumniPublishedCount = publishedList.filter((a) => a.status === "alumni").length;
+  const postGroupCount =
+    postGroup === "active"
+      ? activePublishedCount
+      : postGroup === "alumni"
+      ? alumniPublishedCount
+      : publishedCount;
 
   const locationLabel = selectedAdv
     ? `${lgaNameMap.get(selectedAdv.lga_id) || selectedAdv.lga_id || selectedAdv.state}, ${selectedAdv.state}`
@@ -252,10 +351,10 @@ export function CertificatesStudioManager({
         <div>
           <h2 className="font-display text-2xl font-extrabold text-cobalt-950 flex items-center gap-2">
             <Award className="h-6 w-6 text-sun-500" />
-            <span>Official Certificates &amp; Verification Letters Studio</span>
+            <span>Certificates, Letters &amp; Spotlight Posts Studio</span>
           </h2>
           <p className="text-xs text-cobalt-900/65 mt-0.5">
-            Both Advocate Certificates and Official Verification Letters share your exact WE RISE VOICES ID card visual identity — ready for A4 vector PDF export.
+            Advocate Certificates, Official Verification Letters, and Ready-to-Post Social Media Cards — all matching your exact WE RISE VOICES ID card &amp; certificate design.
           </p>
         </div>
 
@@ -281,7 +380,7 @@ export function CertificatesStudioManager({
                 <span>Print / Save A4 Certificate PDF</span>
               </a>
             </>
-          ) : (
+          ) : docMode === "letter" ? (
             <a
               href={buildLetterUrl(true)}
               target="_blank"
@@ -291,6 +390,36 @@ export function CertificatesStudioManager({
               <Printer className="h-4 w-4" />
               <span>Print / Save A4 Letter PDF</span>
             </a>
+          ) : (
+            <>
+              <a
+                href={buildPostsGalleryUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-cobalt-600/25 bg-cobalt-50 px-4 py-2 text-xs font-extrabold text-cobalt-800 hover:bg-cobalt-100 transition-colors"
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>View All {postGroupCount} Posts Gallery</span>
+              </a>
+              <a
+                href={buildPostsZipUrl()}
+                download
+                className="inline-flex items-center gap-2 rounded-full bg-sun-400 px-5 py-2.5 text-xs font-extrabold text-cobalt-950 shadow hover:bg-sun-300 transition-colors"
+              >
+                <Package className="h-4 w-4" />
+                <span>Download All {postGroupCount} PNGs (ZIP)</span>
+              </a>
+              {selectedAdv && (
+                <a
+                  href={buildPostPngUrl(true)}
+                  download
+                  className="inline-flex items-center gap-1.5 rounded-full bg-cobalt-700 px-4 py-2.5 text-xs font-extrabold text-white shadow hover:bg-cobalt-600 transition-colors"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Download This PNG</span>
+                </a>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -319,7 +448,19 @@ export function CertificatesStudioManager({
           }`}
         >
           <FileText className="h-4 w-4" />
-          <span>Verification Letter — ID Card Template (A4 Portrait)</span>
+          <span>Verification Letter (A4 Portrait)</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setDocMode("post")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-all cursor-pointer ${
+            docMode === "post"
+              ? "bg-cobalt-950 text-sun-300 shadow"
+              : "text-cobalt-900/75 hover:bg-canvas"
+          }`}
+        >
+          <ImageIcon className="h-4 w-4" />
+          <span>Advocate Spotlight Posts (Social PNG)</span>
         </button>
       </div>
 
@@ -327,49 +468,80 @@ export function CertificatesStudioManager({
       <div className="grid gap-6 xl:grid-cols-12 items-start">
         {/* Left Controls Panel */}
         <div className="xl:col-span-4 rounded-3xl border border-cobalt-900/10 bg-white p-5 shadow-sm space-y-5">
-          {/* Style Switcher (Certificate only — Letter uses unified ID Card Template) */}
-          {docMode === "certificate" ? (
-            <div className="space-y-2">
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-cobalt-700">
-                Certificate Design Edition
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setStyle("idcard")}
-                  className={`rounded-2xl border p-3 text-left transition-all cursor-pointer ${
-                    style === "idcard"
-                      ? "border-cobalt-700 bg-cobalt-50 ring-2 ring-cobalt-600/20"
-                      : "border-cobalt-900/12 bg-canvas hover:bg-white"
-                  }`}
-                >
-                  <p className="font-display text-xs font-extrabold text-cobalt-950 flex items-center gap-1.5">
-                    <Award className="h-3.5 w-3.5 text-sun-500" />
-                    <span>ID Card Edition</span>
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-cobalt-900/65">
-                    Navy + Gold matching your ID cards &amp; MBG footer
-                  </p>
-                </button>
+          {/* Style Switcher (Certificate & Post share ID Card Edition vs Classic Gold) */}
+          {docMode === "certificate" || docMode === "post" ? (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-cobalt-700">
+                  {docMode === "post" ? "Post Design Template" : "Certificate Design Edition"}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setStyle("idcard")}
+                    className={`rounded-2xl border p-3 text-left transition-all cursor-pointer ${
+                      style === "idcard"
+                        ? "border-cobalt-700 bg-cobalt-50 ring-2 ring-cobalt-600/20"
+                        : "border-cobalt-900/12 bg-canvas hover:bg-white"
+                    }`}
+                  >
+                    <p className="font-display text-xs font-extrabold text-cobalt-950 flex items-center gap-1.5">
+                      <Award className="h-3.5 w-3.5 text-sun-500" />
+                      <span>ID Card Edition</span>
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-cobalt-900/65">
+                      Navy + Gold matching your ID cards &amp; MBG footer
+                    </p>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setStyle("classic")}
-                  className={`rounded-2xl border p-3 text-left transition-all cursor-pointer ${
-                    style === "classic"
-                      ? "border-amber-600 bg-amber-50 ring-2 ring-amber-500/20"
-                      : "border-cobalt-900/12 bg-canvas hover:bg-white"
-                  }`}
-                >
-                  <p className="font-display text-xs font-extrabold text-cobalt-950 flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-                    <span>Classic Gold</span>
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-cobalt-900/65">
-                    Archival ivory &amp; braided gold guilloché frame
-                  </p>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setStyle("classic")}
+                    className={`rounded-2xl border p-3 text-left transition-all cursor-pointer ${
+                      style === "classic"
+                        ? "border-amber-600 bg-amber-50 ring-2 ring-amber-500/20"
+                        : "border-cobalt-900/12 bg-canvas hover:bg-white"
+                    }`}
+                  >
+                    <p className="font-display text-xs font-extrabold text-cobalt-950 flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                      <span>Classic Gold</span>
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-cobalt-900/65">
+                      Archival ivory &amp; gold guilloché certificate frame
+                    </p>
+                  </button>
+                </div>
               </div>
+
+              {docMode === "post" && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPostFormat("portrait")}
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer ${
+                      postFormat === "portrait"
+                        ? "border-teal-600 bg-teal-50 text-teal-900"
+                        : "border-cobalt-900/12 bg-canvas text-cobalt-800"
+                    }`}
+                  >
+                    <RectangleVertical className="h-3.5 w-3.5" />
+                    <span>4:5 Portrait (IG/FB)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPostFormat("square")}
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer ${
+                      postFormat === "square"
+                        ? "border-teal-600 bg-teal-50 text-teal-900"
+                        : "border-cobalt-900/12 bg-canvas text-cobalt-800"
+                    }`}
+                  >
+                    <Square className="h-3.5 w-3.5" />
+                    <span>1:1 Square (WA/X)</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="rounded-2xl border border-cobalt-600/20 bg-cobalt-50/70 p-3.5 text-xs text-cobalt-900">
@@ -396,7 +568,7 @@ export function CertificatesStudioManager({
               <option value="__blank__">— Blank Printable Template —</option>
               {advocates.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.code} · {a.full_name}
+                  {a.code} · {a.full_name} {a.status === "alumni" ? "(Alumni)" : ""}
                 </option>
               ))}
             </select>
@@ -500,32 +672,93 @@ export function CertificatesStudioManager({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-cobalt-900 mb-1">
-                Executive Director
-              </label>
-              <input
-                value={edName}
-                onChange={(e) => setEdName(e.target.value)}
-                placeholder="Leave blank to sign by hand"
-                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
-              />
+          {/* Post-only custom controls + Bulk ZIP group selector */}
+          {docMode === "post" && (
+            <div className="space-y-3 border-t border-cobalt-900/10 pt-3">
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Bulk Export Group (for Download All ZIP &amp; Gallery)
+                </label>
+                <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+                  {(
+                    [
+                      ["published", `All (${publishedCount})`],
+                      ["active", `Active (${activePublishedCount})`],
+                      ["alumni", `Alumni (${alumniPublishedCount})`],
+                    ] as const
+                  ).map(([g, label]) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setPostGroup(g)}
+                      className={`rounded-xl border py-2 cursor-pointer ${
+                        postGroup === g
+                          ? "border-cobalt-700 bg-cobalt-700 text-white"
+                          : "border-cobalt-900/12 bg-canvas text-cobalt-900"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Top Pill Headline (optional override)
+                </label>
+                <input
+                  value={postHeadline}
+                  onChange={(e) => setPostHeadline(e.target.value)}
+                  placeholder={
+                    selectedAdv?.status === "alumni"
+                      ? "Default: DISTINGUISHED ALUMNI FELLOW"
+                      : "Default: MEET OUR ADVOCATE"
+                  }
+                  className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Bottom Quote / Motto (optional override)
+                </label>
+                <input
+                  value={postTagline}
+                  onChange={(e) => setPostTagline(e.target.value)}
+                  placeholder="Default: Amplify, Not Attack..."
+                  className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-cobalt-900 mb-1">
-                Programme Coordinator
-              </label>
-              <input
-                value={pcName}
-                onChange={(e) => updatePcName(e.target.value)}
-                placeholder="Leave blank to sign by hand"
-                className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
+          )}
 
-          {(docMode === "letter" || style === "idcard") && (
+          {docMode !== "post" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Executive Director
+                </label>
+                <input
+                  value={edName}
+                  onChange={(e) => setEdName(e.target.value)}
+                  placeholder="Leave blank to sign by hand"
+                  className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Programme Coordinator
+                </label>
+                <input
+                  value={pcName}
+                  onChange={(e) => updatePcName(e.target.value)}
+                  placeholder="Leave blank to sign by hand"
+                  className="w-full rounded-xl border border-cobalt-900/15 px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+          )}
+
+          {(docMode === "letter" || docMode === "post" || style === "idcard") && (
             <div>
               <label className="block text-xs font-bold text-cobalt-900 mb-1">
                 Footer Verification Email / Contact
@@ -543,31 +776,70 @@ export function CertificatesStudioManager({
             <label className="flex items-center gap-2.5 rounded-2xl border border-cobalt-900/10 bg-canvas px-3.5 py-2.5 text-xs font-bold text-cobalt-900 cursor-pointer">
               <input
                 type="checkbox"
-                checked={docMode === "certificate" ? showCertQr : showLetterQr}
-                onChange={(e) =>
+                checked={
                   docMode === "certificate"
-                    ? setShowCertQr(e.target.checked)
-                    : setShowLetterQr(e.target.checked)
+                    ? showCertQr
+                    : docMode === "letter"
+                    ? showLetterQr
+                    : showPostQr
                 }
+                onChange={(e) => {
+                  if (docMode === "certificate") setShowCertQr(e.target.checked);
+                  else if (docMode === "letter") setShowLetterQr(e.target.checked);
+                  else setShowPostQr(e.target.checked);
+                }}
               />
               <QrCode className="h-4 w-4 text-cobalt-600 shrink-0" />
               <span>Stamp live scannable verification QR code</span>
             </label>
           )}
 
-          {/* Full-Screen Action */}
+          {/* Full-Screen / Caption Actions */}
           <div className="flex flex-col gap-2 pt-2 border-t border-cobalt-900/10">
-            <a
-              href={docMode === "certificate" ? buildCertUrl(false) : buildLetterUrl(false)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-cobalt-900/15 bg-white px-4 py-2 text-xs font-bold text-cobalt-800 hover:bg-canvas"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>
-                {docMode === "certificate" ? "Open Full-Screen A4 Certificate" : "Open Full-Screen A4 Letter"}
-              </span>
-            </a>
+            {docMode === "post" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void copySelectedCaption()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-cobalt-900/15 bg-white px-4 py-2 text-xs font-bold text-cobalt-800 hover:bg-canvas cursor-pointer"
+                >
+                  {copiedCaption ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-teal-600" />
+                      <span>Social Media Caption Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copy Ready-to-Post Social Caption</span>
+                    </>
+                  )}
+                </button>
+                <a
+                  href={buildPostsGalleryUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-cobalt-600/20 bg-cobalt-50 px-4 py-2 text-xs font-extrabold text-cobalt-800 hover:bg-cobalt-100"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open All {postGroupCount} Posts Gallery</span>
+                </a>
+              </>
+            ) : (
+              <a
+                href={docMode === "certificate" ? buildCertUrl(false) : buildLetterUrl(false)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-cobalt-900/15 bg-white px-4 py-2 text-xs font-bold text-cobalt-800 hover:bg-canvas"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>
+                  {docMode === "certificate"
+                    ? "Open Full-Screen A4 Certificate"
+                    : "Open Full-Screen A4 Letter"}
+                </span>
+              </a>
+            )}
           </div>
         </div>
 
@@ -577,10 +849,16 @@ export function CertificatesStudioManager({
             <span className="font-extrabold uppercase tracking-wider text-cobalt-700">
               {docMode === "certificate"
                 ? "Live A4 Landscape Preview (297mm × 210mm · Vector Print Quality)"
-                : "Live A4 Portrait Preview (210mm × 297mm · ID Card Edition)"}
+                : docMode === "letter"
+                ? "Live A4 Portrait Preview (210mm × 297mm · ID Card Edition)"
+                : postFormat === "square"
+                ? "Live Social Media Post Preview (1080×1080px · Square 1:1 PNG)"
+                : "Live Social Media Post Preview (1080×1350px · Portrait 4:5 PNG)"}
             </span>
             <span className="text-[11px] text-cobalt-900/60">
-              Click <strong>Print / Save A4 PDF</strong> to export at full vector print quality.
+              {docMode === "post"
+                ? "Export single 1080px PNG or Download All Posts ZIP (includes ready captions)."
+                : "Click Print / Save A4 PDF to export at full vector print quality."}
             </span>
           </div>
 
@@ -621,7 +899,7 @@ export function CertificatesStudioManager({
                       qrImageUrl: selectedAdv ? `/api/advocates/${selectedAdv.slug}/qr?format=svg` : null,
                     }}
                   />
-                ) : (
+                ) : docMode === "letter" ? (
                   <LetterSheet
                     showQr={showLetterQr}
                     data={{
@@ -644,6 +922,27 @@ export function CertificatesStudioManager({
                       verificationEmail,
                       portalUrl,
                       qrImageUrl: selectedAdv ? `/api/advocates/${selectedAdv.slug}/qr?format=svg` : null,
+                    }}
+                  />
+                ) : (
+                  <AdvocatePostSheet
+                    style={style}
+                    format={postFormat}
+                    showQr={showPostQr}
+                    data={{
+                      id: selectedAdv?.id || "preview",
+                      slug: selectedAdv?.slug || "preview",
+                      fullName: recipientName || selectedAdv?.full_name || "Advocate’s Full Name",
+                      code: certificateId || selectedAdv?.code || "WRV-BO-0001",
+                      position: selectedAdv?.position || "Youth Advocate",
+                      locationLabel,
+                      status: selectedAdv?.status || "active",
+                      cohort: selectedAdv?.cohort || "",
+                      photoUrl: selectedAdv?.photo_url || null,
+                      qrImageUrl: selectedAdv ? `/api/advocates/${selectedAdv.slug}/qr?format=svg` : null,
+                      verificationEmail,
+                      headline: postHeadline,
+                      tagline: postTagline,
                     }}
                   />
                 )}

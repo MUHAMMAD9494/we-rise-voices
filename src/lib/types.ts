@@ -150,6 +150,7 @@ export interface Advocate {
   socials: SocialLink[];
   socials_approved: boolean;
   status: AdvocateStatus;
+  cohort?: string; // e.g. "Cohort 1 · 2025–2026" or graduation/service year for alumni
   is_published: boolean;
   is_restricted: boolean; // safeguarding hold — overrides publication
   featured: boolean;
@@ -181,6 +182,7 @@ export interface PublicAdvocate {
   contributions: string[];
   socials: SocialLink[];
   status: AdvocateStatus;
+  cohort?: string;
   featured: boolean;
   joined_on: string | null;
   is_sample: boolean;

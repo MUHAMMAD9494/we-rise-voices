@@ -76,6 +76,7 @@ function toPublic(a: Advocate, lgas: Lga[]): PublicAdvocate {
     contributions: a.contributions,
     socials: a.socials_approved ? a.socials : [],
     status: a.status,
+    cohort: a.cohort ?? "",
     featured: a.featured,
     joined_on: a.joined_on,
     is_sample: a.is_sample,
@@ -106,6 +107,24 @@ export async function getPublicAdvocates(): Promise<PublicAdvocate[]> {
   return sortAdvocates(d.advocates.filter(isAdvocatePublic).map((a) => toPublic(a, d.lgas)));
 }
 
+export async function getPublicActiveAdvocates(): Promise<PublicAdvocate[]> {
+  const d = await db();
+  return sortAdvocates(
+    d.advocates
+      .filter((a) => isAdvocatePublic(a) && a.status === "active")
+      .map((a) => toPublic(a, d.lgas))
+  );
+}
+
+export async function getPublicAlumni(): Promise<PublicAdvocate[]> {
+  const d = await db();
+  return sortAdvocates(
+    d.advocates
+      .filter((a) => isAdvocatePublic(a) && a.status === "alumni")
+      .map((a) => toPublic(a, d.lgas))
+  );
+}
+
 export async function getPublicAdvocate(slug: string): Promise<PublicAdvocate | null> {
   const d = await db();
   const a = d.advocates.find((x) => x.slug === slug);
@@ -119,17 +138,23 @@ export interface LgaSummary {
   summary: string;
   status: CoverageStatus;
   count: number;
+  alumni_count: number;
   lead: Pick<PublicAdvocate, "slug" | "full_name" | "position" | "photo_url" | "is_sample"> | null;
   advocates: Pick<PublicAdvocate, "slug" | "full_name" | "position" | "photo_url" | "leadership" | "is_sample">[];
 }
 
 export function computeLgaSummaries(d: Database): LgaSummary[] {
-  const pub = d.advocates.filter((a) => isAdvocatePublic(a) && (a.state_id || "borno") === "borno");
+  const pubActive = d.advocates.filter(
+    (a) => isAdvocatePublic(a) && a.status === "active" && (a.state_id || "borno") === "borno"
+  );
+  const pubAlumni = d.advocates.filter(
+    (a) => isAdvocatePublic(a) && a.status === "alumni" && (a.state_id || "borno") === "borno"
+  );
   return d.lgas.map((l) => {
-    const list = sortAdvocates(pub.filter((a) => a.lga_id === l.id).map((a) => toPublic(a, d.lgas)));
-    const activeCount = list.filter((a) => a.status === "active").length;
+    const list = sortAdvocates(pubActive.filter((a) => a.lga_id === l.id).map((a) => toPublic(a, d.lgas)));
+    const alumniCount = pubAlumni.filter((a) => a.lga_id === l.id).length;
     const status: CoverageStatus =
-      l.coverage_override !== "auto" ? l.coverage_override : activeCount > 0 ? "active" : "not_covered";
+      l.coverage_override !== "auto" ? l.coverage_override : list.length > 0 ? "active" : "not_covered";
     const leadAdv = list.find((a) => a.id === l.lead_advocate_id) ?? null;
     return {
       id: l.id,
@@ -138,6 +163,7 @@ export function computeLgaSummaries(d: Database): LgaSummary[] {
       summary: l.summary,
       status,
       count: list.length,
+      alumni_count: alumniCount,
       lead: leadAdv
         ? { slug: leadAdv.slug, full_name: leadAdv.full_name, position: leadAdv.position, photo_url: leadAdv.photo_url, is_sample: leadAdv.is_sample }
         : null,
@@ -181,7 +207,7 @@ export interface StateSummary {
 }
 
 export function computeStateSummaries(d: Database): StateSummary[] {
-  const pub = d.advocates.filter(isAdvocatePublic);
+  const pub = d.advocates.filter((a) => isAdvocatePublic(a) && a.status === "active");
   const bornoLgas = computeLgaSummaries(d);
   const activeBornoLgas = bornoLgas.filter((l) => l.status === "active").length;
 

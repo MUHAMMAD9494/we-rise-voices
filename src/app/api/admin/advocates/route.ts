@@ -66,6 +66,7 @@ export async function POST(req: Request) {
       socials: input.socials,
       socials_approved: input.socials_approved,
       status: input.status,
+      cohort: input.cohort ?? "",
       is_published: input.is_published,
       is_restricted: input.is_restricted,
       featured: input.featured,

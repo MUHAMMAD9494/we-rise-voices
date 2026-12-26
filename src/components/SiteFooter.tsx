@@ -70,6 +70,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
                 { href: "/about/executive-director", label: "Executive Director" },
                 { href: "/presence", label: "Geographic Presence" },
                 { href: "/advocates", label: "Meet Our Advocates" },
+                { href: "/alumni", label: "Alumni Network" },
                 { href: "/programmes", label: "Our Programmes" },
                 { href: "/events", label: "Events Calendar" },
                 { href: "/media", label: "Media & Stories" },

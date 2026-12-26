@@ -8,6 +8,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Image as ImageIcon,
   Pencil,
   Plus,
   QrCode,
@@ -41,6 +42,7 @@ interface Props {
   onRefresh: () => Promise<void>;
   onOpenCertificate?: (advocateId: string) => void;
   onOpenLetter?: (advocateId: string) => void;
+  onOpenPost?: (advocateId: string) => void;
 }
 
 interface AdvocateFormState {
@@ -62,6 +64,7 @@ interface AdvocateFormState {
   socials: SocialLink[];
   socials_approved: boolean;
   status: AdvocateStatus;
+  cohort: string;
   is_published: boolean;
   is_restricted: boolean;
   featured: boolean;
@@ -92,6 +95,7 @@ const emptyForm = (defaultLga: string): AdvocateFormState => ({
   socials: [],
   socials_approved: false,
   status: "active",
+  cohort: "",
   is_published: false,
   is_restricted: false,
   featured: false,
@@ -123,6 +127,7 @@ function toForm(a: Advocate): AdvocateFormState {
     socials: a.socials,
     socials_approved: a.socials_approved,
     status: a.status,
+    cohort: a.cohort ?? "",
     is_published: a.is_published,
     is_restricted: a.is_restricted,
     featured: a.featured,
@@ -144,10 +149,12 @@ export function AdvocatesManager({
   onRefresh,
   onOpenCertificate,
   onOpenLetter,
+  onOpenPost,
 }: Props) {
   const lgaById = useMemo(() => new Map(lgas.map((l) => [l.id, l.name])), [lgas]);
   const [search, setSearch] = useState("");
   const [lgaFilter, setLgaFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | AdvocateStatus>("all");
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
   const [form, setForm] = useState<AdvocateFormState>(emptyForm("maiduguri"));
   const [saving, setSaving] = useState(false);
@@ -155,16 +162,21 @@ export function AdvocatesManager({
   const [error, setError] = useState<string | null>(null);
   const [qrAdvocate, setQrAdvocate] = useState<Advocate | null>(null);
 
+  const activeCount = useMemo(() => advocates.filter((a) => a.status === "active").length, [advocates]);
+  const alumniCount = useMemo(() => advocates.filter((a) => a.status === "alumni").length, [advocates]);
+  const inactiveCount = useMemo(() => advocates.filter((a) => a.status === "inactive").length, [advocates]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return advocates.filter((a) => {
+      if (statusFilter !== "all" && a.status !== statusFilter) return false;
       if (lgaFilter && a.lga_id !== lgaFilter) return false;
-      if (q && !`${a.full_name} ${a.code} ${a.position} ${lgaById.get(a.lga_id) ?? ""}`.toLowerCase().includes(q)) {
+      if (q && !`${a.full_name} ${a.code} ${a.position} ${a.cohort ?? ""} ${lgaById.get(a.lga_id) ?? ""}`.toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
-  }, [advocates, search, lgaFilter, lgaById]);
+  }, [advocates, search, lgaFilter, statusFilter, lgaById]);
 
   const blockers = useMemo(() => {
     const b: string[] = [];
@@ -210,6 +222,7 @@ export function AdvocatesManager({
         socials: form.socials.filter((s) => s.platform.trim() && s.url.trim()),
         socials_approved: form.socials_approved,
         status: form.status,
+        cohort: form.cohort,
         is_published: form.is_published,
         is_restricted: form.is_restricted,
         featured: form.featured,
@@ -293,6 +306,33 @@ export function AdvocatesManager({
         </div>
       </div>
 
+      {/* Status Group Tabs (Active vs Alumni separation) + Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            ["all", `All (${advocates.length})`],
+            ["active", `Active Advocates (${activeCount})`],
+            ["alumni", `Alumni Network (${alumniCount})`],
+            ["inactive", `Inactive (${inactiveCount})`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setStatusFilter(key)}
+            className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+              statusFilter === key
+                ? key === "alumni"
+                  ? "bg-[#0A2C56] text-[#F6B828] shadow"
+                  : "bg-cobalt-700 text-white shadow"
+                : "border border-cobalt-900/12 bg-white text-cobalt-800 hover:bg-cobalt-50"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[220px]">
@@ -355,6 +395,17 @@ export function AdvocatesManager({
                 </td>
                 <td className="px-4 py-3.5">
                   <div className="flex flex-wrap gap-1.5">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                        a.status === "alumni"
+                          ? "bg-[#0A2C56] text-[#F6B828]"
+                          : a.status === "active"
+                          ? "bg-cobalt-100 text-cobalt-800"
+                          : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {a.status === "alumni" ? "Alumni" : a.status === "active" ? "Active" : "Inactive"}
+                    </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                         a.is_published && !a.is_restricted
@@ -428,6 +479,27 @@ export function AdvocatesManager({
                         <FileText className="h-3.5 w-3.5 text-teal-700" />
                         <span className="hidden xl:inline">Letter</span>
                       </Link>
+                    )}
+                    {onOpenPost ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPost(a.id)}
+                        title="Open Official Spotlight Social Post (ID Card & Certificate Design)"
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/30 bg-indigo-50 px-2 py-1.5 text-[11px] font-bold text-indigo-900 hover:bg-indigo-100 cursor-pointer"
+                      >
+                        <ImageIcon className="h-3.5 w-3.5 text-indigo-700" />
+                        <span className="hidden xl:inline">Post</span>
+                      </button>
+                    ) : (
+                      <a
+                        href={`/api/admin/advocates/post-card?advocateId=${encodeURIComponent(a.id)}&download=1`}
+                        download
+                        title="Download Official Spotlight Social Post PNG"
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/30 bg-indigo-50 px-2 py-1.5 text-[11px] font-bold text-indigo-900 hover:bg-indigo-100"
+                      >
+                        <ImageIcon className="h-3.5 w-3.5 text-indigo-700" />
+                        <span className="hidden xl:inline">Post</span>
+                      </a>
                     )}
                     {a.is_published && !a.is_restricted && (
                       <Link
@@ -642,10 +714,21 @@ export function AdvocatesManager({
                   onChange={(e) => setForm({ ...form, status: e.target.value as AdvocateStatus })}
                   className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2.5 text-sm"
                 >
-                  <option value="active">Active</option>
+                  <option value="active">Active (appears in /advocates)</option>
+                  <option value="alumni">Alumni (appears in separate /alumni section)</option>
                   <option value="inactive">Inactive</option>
-                  <option value="alumni">Alumni</option>
                 </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-cobalt-900 mb-1">
+                  Cohort / Service Term (optional — great for Alumni)
+                </label>
+                <input
+                  value={form.cohort}
+                  onChange={(e) => setForm({ ...form, cohort: e.target.value })}
+                  placeholder="e.g. Cohort 1 · 2025–2026"
+                  className="w-full rounded-xl border border-cobalt-900/15 px-3.5 py-2.5 text-sm"
+                />
               </div>
             </div>
 

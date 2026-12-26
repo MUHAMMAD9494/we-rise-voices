@@ -9,6 +9,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/api/admin/advocates/post-card": ["./public/certificates/**/*"],
+    "/api/admin/advocates/post-cards-zip": ["./public/certificates/**/*"],
+  },
   images: {
     // Uploaded media is served through the /media route handler; keep output portable.
     unoptimized: true,

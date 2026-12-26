@@ -2,11 +2,11 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Film, MapPin, UserCheck, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, Film, MapPin, UserCheck, Users } from "lucide-react";
 import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { AdvocateAvatar } from "@/components/AdvocateAvatar";
 import { AdvocateQrCard } from "@/components/AdvocateQrCard";
-import { getLgaSummary, getPublicAdvocates, getPublicMedia, getSettings } from "@/lib/queries";
+import { getLgaSummary, getPublicActiveAdvocates, getPublicAlumni, getPublicMedia, getSettings } from "@/lib/queries";
 import { resolveSiteImages } from "@/lib/site-images";
 import { COVERAGE_LABELS, EDUCATION_LABELS } from "@/lib/types";
 
@@ -30,16 +30,18 @@ export default async function LgaProfilePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [settings, lga, allAdvocates, allMedia] = await Promise.all([
+  const [settings, lga, allAdvocates, allAlumni, allMedia] = await Promise.all([
     getSettings(),
     getLgaSummary(slug),
-    getPublicAdvocates(),
+    getPublicActiveAdvocates(),
+    getPublicAlumni(),
     getPublicMedia(),
   ]);
 
   if (!lga) notFound();
 
   const lgaAdvocates = allAdvocates.filter((a) => a.lga_id === lga.id);
+  const lgaAlumni = allAlumni.filter((a) => a.lga_id === lga.id);
   const lgaMedia = allMedia.filter((m) => m.lga_id === lga.id);
 
   return (
@@ -176,6 +178,45 @@ export default async function LgaProfilePage({
             </div>
           )}
         </div>
+
+        {lgaAlumni.length > 0 && (
+          <div className="rounded-[2rem] border-2 border-amber-500/30 bg-[#FDFAF3] p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <h2 className="font-display text-2xl font-extrabold text-[#0A2C56] flex items-center gap-2.5">
+                <Award className="h-6 w-6 text-amber-600" />
+                <span>Alumni Fellows from {lga.name}</span>
+              </h2>
+              <Link
+                href="/alumni"
+                className="text-xs sm:text-sm font-extrabold text-amber-800 hover:underline"
+              >
+                Explore Full Alumni Network →
+              </Link>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {lgaAlumni.map((alum) => (
+                <Link
+                  key={alum.id}
+                  href={`/advocates/${alum.slug}`}
+                  className="group flex items-center gap-4 rounded-2xl border border-amber-500/25 bg-white p-4 shadow-sm hover:border-amber-500/60 hover:shadow-md transition-all"
+                >
+                  <div className="rounded-2xl p-0.5 bg-gradient-to-br from-[#F6B828] to-[#B48A36] shrink-0">
+                    <AdvocateAvatar name={alum.full_name} photoUrl={alum.photo_url} size="sm" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="inline-block rounded-full bg-[#0A2C56] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#F6B828]">
+                      Alumni Fellow
+                    </span>
+                    <p className="mt-1 font-serif italic text-lg text-[#0A2C56] group-hover:text-amber-800 truncate">
+                      {alum.full_name}
+                    </p>
+                    <p className="text-[11px] font-bold text-amber-800 truncate">{alum.position}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         {lgaMedia.length > 0 && (
           <div>

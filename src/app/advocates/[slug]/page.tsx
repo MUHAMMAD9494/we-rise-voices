@@ -83,16 +83,24 @@ export default async function AdvocateProfilePage({
           locationLabel={`${advocate.lga_name}, ${advocate.state}`}
         />
       </Suspense>
-      {/* Profile Hero Header */}
-      <section className="relative overflow-hidden bg-hero-mesh text-white py-14 sm:py-20">
+      {/* Profile Hero Header — Distinct Heritage Gold styling when advocate is an Alumni Fellow */}
+      <section
+        className={
+          advocate.status === "alumni"
+            ? "relative overflow-hidden bg-gradient-to-br from-[#051226] via-[#0A2C56] to-[#132E52] text-white py-14 sm:py-20 border-b-4 border-[#F6B828]"
+            : "relative overflow-hidden bg-hero-mesh text-white py-14 sm:py-20"
+        }
+      >
         <div aria-hidden className="pointer-events-none absolute inset-0 dot-grid opacity-25" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Link
-            href="/advocates"
+            href={advocate.status === "alumni" ? "/alumni" : "/advocates"}
             className="inline-flex items-center gap-2 text-xs font-bold text-cobalt-200 hover:text-sun-300 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Back to Advocate Directory</span>
+            <span>
+              {advocate.status === "alumni" ? "Back to Alumni Network" : "Back to Advocate Directory"}
+            </span>
           </Link>
 
           <div className="mt-8 flex flex-col gap-8 md:flex-row md:items-center">
@@ -100,14 +108,35 @@ export default async function AdvocateProfilePage({
               name={advocate.full_name}
               photoUrl={advocate.photo_url}
               size="xl"
-              className="ring-4 ring-sun-400/60"
+              className={
+                advocate.status === "alumni"
+                  ? "ring-4 ring-[#F6B828] shadow-[0_0_32px_rgba(246,184,40,0.35)]"
+                  : "ring-4 ring-sun-400/60"
+              }
             />
 
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-sun-400 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-cobalt-950">
-                  {LEADERSHIP_LABELS[advocate.leadership]}
-                </span>
+                {advocate.status === "alumni" ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F6B828] px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#0A2C56]">
+                      <Award className="h-3.5 w-3.5" />
+                      <span>Alumni Fellow</span>
+                    </span>
+                    <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200">
+                      Former {LEADERSHIP_LABELS[advocate.leadership]}
+                    </span>
+                    {advocate.cohort && (
+                      <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-amber-100">
+                        {advocate.cohort}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="rounded-full bg-sun-400 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-cobalt-950">
+                    {LEADERSHIP_LABELS[advocate.leadership]}
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 font-mono text-xs font-bold text-cobalt-100">
                   <ShieldCheck className="h-3.5 w-3.5 text-teal-400" />
                   {advocate.code}
@@ -115,10 +144,24 @@ export default async function AdvocateProfilePage({
                 <SampleBadge show={settings.show_sample_badges && advocate.is_sample} />
               </div>
 
-              <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
+              <h1
+                className={
+                  advocate.status === "alumni"
+                    ? "font-serif italic text-4xl font-normal tracking-tight sm:text-5xl text-white"
+                    : "font-display text-4xl font-extrabold tracking-tight sm:text-5xl"
+                }
+              >
                 {advocate.full_name}
               </h1>
-              <p className="text-lg font-semibold text-teal-300">{advocate.position}</p>
+              <p
+                className={
+                  advocate.status === "alumni"
+                    ? "text-lg font-semibold text-[#F6B828]"
+                    : "text-lg font-semibold text-teal-300"
+                }
+              >
+                {advocate.position}
+              </p>
 
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-sm text-cobalt-100/85">
                 <Link

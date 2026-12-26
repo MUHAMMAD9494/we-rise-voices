@@ -4,7 +4,8 @@ import { HomeClient } from "@/components/HomeClient";
 import {
   getExecutiveDirector,
   getLgaSummaries,
-  getPublicAdvocates,
+  getPublicActiveAdvocates,
+  getPublicAlumni,
   getPublicMedia,
   getPublicPartners,
   getPublicProgrammes,
@@ -15,14 +16,15 @@ import {
 import { siteUrl } from "@/lib/utils";
 
 export default async function HomePage() {
-  const [settings, executiveDirector, stats, lgas, states, advocates, media, programmes, partners] =
+  const [settings, executiveDirector, stats, lgas, states, advocates, alumni, media, programmes, partners] =
     await Promise.all([
       getSettings(),
       getExecutiveDirector(),
       getStats(),
       getLgaSummaries(),
       getStateSummaries(),
-      getPublicAdvocates(),
+      getPublicActiveAdvocates(),
+      getPublicAlumni(),
       getPublicMedia(),
       getPublicProgrammes(),
       getPublicPartners(),
@@ -60,6 +62,7 @@ export default async function HomePage() {
         lgas={lgas}
         states={states}
         advocates={advocates}
+        alumni={alumni}
         media={media}
         programmes={programmes}
         partners={partners}

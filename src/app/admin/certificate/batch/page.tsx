@@ -50,6 +50,7 @@ export default async function AdminCertificateBatchPage({
   const showQr = pick("qr") === "1";
   const autoPrint = pick("autoprint") === "1";
   const includeAll = pick("include") === "all";
+  const group = pick("group").toLowerCase(); // active | alumni | all
   const titleCase = pick("case") !== "raw";
 
   const issueDate = sp.date !== undefined ? pick("date") : todayDisplay();
@@ -61,7 +62,9 @@ export default async function AdminCertificateBatchPage({
       ? pick("email")
       : db.settings.contact.general_email || "mbgtechnicalteam@gmail.com";
 
-  const selected = includeAll ? db.advocates : db.advocates.filter(isAdvocatePublic);
+  let selected = includeAll ? db.advocates : db.advocates.filter(isAdvocatePublic);
+  if (group === "active") selected = selected.filter((a) => a.status === "active");
+  else if (group === "alumni") selected = selected.filter((a) => a.status === "alumni");
   const items: CertificateData[] = selected.map((adv) => ({
     recipientName: titleCase ? toTitleCase(adv.full_name) : adv.full_name,
     certificateId: adv.code,

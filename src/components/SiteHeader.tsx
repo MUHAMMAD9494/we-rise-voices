@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { href: "/about", key: "nav.about" },
   { href: "/presence", key: "nav.presence" },
   { href: "/advocates", key: "nav.advocates" },
+  { href: "/alumni", key: "nav.alumni" },
   { href: "/programmes", key: "nav.programmes" },
   { href: "/events", key: "nav.events" },
   { href: "/media", key: "nav.media" },
@@ -80,7 +81,7 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
             <WeRiseVoicesLogo variant={overDark ? "dark" : "light"} size="sm" />
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-1">
+          <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-0.5">
             {NAV_ITEMS.map((item) => {
               const active = isActive(item.href);
               return (
@@ -88,7 +89,7 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] font-semibold transition-colors",
+                    "relative whitespace-nowrap rounded-full px-2 py-2 text-[12.5px] font-semibold transition-colors",
                     overDark
                       ? active
                         ? "text-sun-300 bg-white/10"
