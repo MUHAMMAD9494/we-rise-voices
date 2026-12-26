@@ -72,7 +72,7 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
             {t("lang.notice")}
           </div>
         )}
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
           <Link
             href="/"
             aria-label="WE RISE VOICES — Home"
@@ -81,7 +81,7 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
             <WeRiseVoicesLogo variant={overDark ? "dark" : "light"} size="sm" />
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-0.5">
+          <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-0.5 min-w-0">
             {NAV_ITEMS.map((item) => {
               const active = isActive(item.href);
               return (
@@ -89,7 +89,7 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative whitespace-nowrap rounded-full px-2 py-2 text-[12.5px] font-semibold transition-colors",
+                    "relative whitespace-nowrap rounded-full px-2 py-1.5 text-[12px] font-semibold transition-colors",
                     overDark
                       ? active
                         ? "text-sun-300 bg-white/10"
@@ -101,21 +101,21 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
                 >
                   {t(item.key)}
                   {active && (
-                    <span className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-sun-400" />
+                    <span className="absolute inset-x-2.5 -bottom-0.5 h-0.5 rounded-full bg-sun-400" />
                   )}
                 </Link>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={cycleLocale}
               aria-label={`Switch interface language (current: ${LOCALE_META[locale].name}; cycles English, Hausa, Kanuri)`}
               title="Switch language: English (EN) · Hausa (HA) · Kanuri (KR)"
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer",
+                "inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-bold tracking-wide transition-all cursor-pointer",
                 overDark
                   ? "border-white/20 bg-white/10 text-white hover:bg-white/20"
                   : "border-cobalt-900/12 bg-cobalt-50/80 text-cobalt-800 hover:bg-cobalt-100"
@@ -127,7 +127,7 @@ export function SiteHeader({ darkHero = false }: { darkHero?: boolean }) {
 
             <Link
               href="/support"
-              className="hidden sm:inline-flex whitespace-nowrap items-center gap-1.5 rounded-full bg-sun-400 px-4 py-2 text-xs sm:text-[13px] font-bold text-cobalt-950 shadow-[0_6px_20px_rgba(244,196,48,0.35)] transition-all hover:-translate-y-0.5 hover:bg-sun-300 active:translate-y-0"
+              className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full bg-sun-400 px-3.5 py-2 text-xs font-bold text-cobalt-950 shadow-[0_6px_20px_rgba(244,196,48,0.35)] transition-all hover:-translate-y-0.5 hover:bg-sun-300 active:translate-y-0"
             >
               <Heart className="h-3.5 w-3.5 fill-cobalt-950/15" />
               <span>{t("nav.support")}</span>
