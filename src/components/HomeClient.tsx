@@ -826,12 +826,17 @@ export function HomeClient({
                     />
                     <div className="absolute left-4 top-4 flex flex-wrap gap-2">
                       <span className="rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-cobalt-900 shadow">
-                        {PROGRAMME_STATUS_LABELS[prg.status]}
+                        {prg.status_label?.trim() || PROGRAMME_STATUS_LABELS[prg.status]}
                       </span>
                       <SampleBadge show={settings.show_sample_badges && prg.is_sample} />
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col p-6">
+                    {prg.category && (
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-cobalt-700/80 mb-1">
+                        {prg.category}
+                      </p>
+                    )}
                     <h3 className="font-display text-xl font-extrabold text-cobalt-950 group-hover:text-cobalt-600 transition-colors">
                       {prg.name}
                     </h3>
@@ -839,8 +844,14 @@ export function HomeClient({
                     <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-cobalt-900/75">
                       {prg.description}
                     </p>
+                    {prg.geographical_focus && (
+                      <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-cobalt-900/65">
+                        <MapPin className="h-3.5 w-3.5 text-sun-500 shrink-0" />
+                        <span className="truncate">{prg.geographical_focus}</span>
+                      </p>
+                    )}
                     <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-cobalt-700 group-hover:text-teal-600">
-                      <span>Explore Programme</span>
+                      <span>{prg.cta_label?.trim() || "Explore Programme"}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                     </span>
                   </div>

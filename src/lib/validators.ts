@@ -77,10 +77,100 @@ export const mediaSchema = z.object({
   is_published: z.boolean(),
 });
 
+const luraProfileSchema = z
+  .object({
+    full_title: trimmed(200),
+    official_subtitle: trimmed(400),
+    headline: trimmed(240),
+    introduction_paragraphs: z.array(trimmed(1500)).max(12),
+    why_exists_intro: trimmed(1500),
+    why_exists_points: z
+      .array(z.object({ title: trimmed(160), description: trimmed(600) }))
+      .max(15),
+    why_exists_closing: trimmed(1500),
+    pillars: z
+      .array(
+        z.object({
+          letter: trimmed(4),
+          title: trimmed(60),
+          description: trimmed(600),
+          safeguard_note: trimmed(400).optional(),
+        })
+      )
+      .max(6),
+    pillars_boundary_note: trimmed(800),
+    primary_beneficiaries_summary: trimmed(300),
+    age_segments: z
+      .array(
+        z.object({
+          label: trimmed(120),
+          age_range: trimmed(60),
+          description: trimmed(600),
+        })
+      )
+      .max(8),
+    secondary_beneficiaries: stringList(20, 160),
+    inclusion_note: trimmed(800),
+    geography_pilot_title: trimmed(240),
+    geography_pilot_summary: trimmed(1500),
+    geography_online_disclaimer: trimmed(1000),
+    languages_stage_1: stringList(15, 80),
+    languages_stage_2: stringList(15, 80),
+    languages_disclaimer: trimmed(1000),
+    stage_1_title: trimmed(200),
+    stage_1_period: trimmed(160),
+    stage_1_summary: trimmed(1000),
+    stage_1_items: stringList(25, 240),
+    stage_2_title: trimmed(200),
+    stage_2_period: trimmed(160),
+    stage_2_summary: trimmed(1000),
+    stage_2_items: stringList(25, 240),
+    stage_2_condition_note: trimmed(1000),
+    safeguarding_commitments: stringList(20, 300),
+    safeguarding_red_lines: stringList(20, 300),
+    safeguarding_boundary_note: trimmed(1200),
+    institutional_heading: trimmed(200),
+    parent_initiative_note: trimmed(1000),
+    host_organisation_note: trimmed(1000),
+    collaborators: z
+      .array(
+        z.object({
+          name: trimmed(200),
+          role: trimmed(500),
+          status_tag: trimmed(80),
+        })
+      )
+      .max(20),
+    collaborators_disclaimer: trimmed(1000),
+    meal_intro: trimmed(1000),
+    meal_areas: z
+      .array(z.object({ title: trimmed(120), description: trimmed(500) }))
+      .max(20),
+    meal_disclaimer: trimmed(1000),
+    update_categories: stringList(20, 100),
+    faqs: z
+      .array(z.object({ question: trimmed(300), answer: trimmed(1500) }))
+      .max(30),
+    contact: z.object({
+      programme_name: trimmed(100),
+      programme_meaning: trimmed(200),
+      parent_initiative: trimmed(120),
+      interim_host: trimmed(160),
+      cac_number: trimmed(60),
+      location: trimmed(160),
+      official_email: trimmed(160),
+    }),
+  })
+  .optional();
+
 export const programmeSchema = z.object({
   name: trimmed(160).min(2, "Programme name is required"),
   slug: trimmed(90).optional(),
   tagline: trimmed(200),
+  category: trimmed(160).optional().default(""),
+  status_label: trimmed(160).optional().default(""),
+  geographical_focus: trimmed(240).optional().default(""),
+  cta_label: trimmed(60).optional().default("Explore Programme"),
   description: trimmed(6000),
   objectives: stringList(20, 300),
   target_audience: trimmed(400),
@@ -97,6 +187,8 @@ export const programmeSchema = z.object({
   accent: z.enum(["cobalt", "sun", "teal", "coral", "violet"]),
   published_at: z.string().trim().refine((v) => !Number.isNaN(Date.parse(v)), "Invalid publication date"),
   is_published: z.boolean(),
+  lura_profile: luraProfileSchema,
+  revision_note: trimmed(240).optional().default(""),
 });
 
 export const partnerSchema = z.object({

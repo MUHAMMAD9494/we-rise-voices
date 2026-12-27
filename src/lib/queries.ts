@@ -345,6 +345,11 @@ export async function getPublicProgramme(slug: string): Promise<Programme | null
   return d.programmes.find((p) => p.slug === slug && p.is_published) ?? null;
 }
 
+export async function getProgrammeBySlugForAdmin(slug: string): Promise<Programme | null> {
+  const d = await db();
+  return d.programmes.find((p) => p.slug === slug) ?? null;
+}
+
 export type PublicPartner = Omit<Partner, "logo_url"> & { logo_url: string | null };
 
 export async function getPublicPartners(): Promise<PublicPartner[]> {

@@ -228,11 +228,98 @@ export interface ProgrammeActivity {
   description: string;
 }
 
+export interface ProgrammeRevision {
+  at: string;
+  by: string;
+  note: string;
+}
+
+export interface LuraPillar {
+  letter: string;
+  title: string;
+  description: string;
+  safeguard_note?: string;
+}
+
+export interface LuraBeneficiarySegment {
+  label: string;
+  age_range: string;
+  description: string;
+}
+
+export interface LuraCollaboratorEntry {
+  name: string;
+  role: string;
+  status_tag: string;
+}
+
+export interface LuraFaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface LuraProgrammeContent {
+  full_title: string;
+  official_subtitle: string;
+  headline: string;
+  introduction_paragraphs: string[];
+  why_exists_intro: string;
+  why_exists_points: { title: string; description: string }[];
+  why_exists_closing: string;
+  pillars: LuraPillar[];
+  pillars_boundary_note: string;
+  primary_beneficiaries_summary: string;
+  age_segments: LuraBeneficiarySegment[];
+  secondary_beneficiaries: string[];
+  inclusion_note: string;
+  geography_pilot_title: string;
+  geography_pilot_summary: string;
+  geography_online_disclaimer: string;
+  languages_stage_1: string[];
+  languages_stage_2: string[];
+  languages_disclaimer: string;
+  stage_1_title: string;
+  stage_1_period: string;
+  stage_1_summary: string;
+  stage_1_items: string[];
+  stage_2_title: string;
+  stage_2_period: string;
+  stage_2_summary: string;
+  stage_2_items: string[];
+  stage_2_condition_note: string;
+  safeguarding_commitments: string[];
+  safeguarding_red_lines: string[];
+  safeguarding_boundary_note: string;
+  institutional_heading: string;
+  parent_initiative_note: string;
+  host_organisation_note: string;
+  collaborators: LuraCollaboratorEntry[];
+  collaborators_disclaimer: string;
+  meal_intro: string;
+  meal_areas: { title: string; description: string }[];
+  meal_disclaimer: string;
+  update_categories: string[];
+  faqs: LuraFaqItem[];
+  contact: {
+    programme_name: string;
+    programme_meaning: string;
+    parent_initiative: string;
+    interim_host: string;
+    cac_number: string;
+    location: string;
+    official_email: string;
+  };
+}
+
 export interface Programme {
   id: string;
   slug: string;
   name: string;
   tagline: string;
+  category?: string;
+  status_label?: string;
+  geographical_focus?: string;
+  cta_label?: string;
   description: string;
   objectives: string[];
   target_audience: string;
@@ -247,6 +334,8 @@ export interface Programme {
   published_at: string;
   is_published: boolean;
   is_sample: boolean;
+  lura_profile?: LuraProgrammeContent;
+  revisions?: ProgrammeRevision[];
   created_at: string;
   updated_at: string;
 }

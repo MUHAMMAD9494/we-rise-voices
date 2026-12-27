@@ -14,11 +14,15 @@ import {
 } from "lucide-react";
 import { PublicShell, SampleBadge } from "@/components/PublicShell";
 import { ShareBar } from "@/components/ShareBar";
+import { LuraProgrammeView } from "@/components/programmes/LuraProgrammeView";
+import { getSession } from "@/lib/auth";
 import {
   getLgaNames,
+  getProgrammeBySlugForAdmin,
   getPublicMedia,
   getPublicPartners,
   getPublicProgramme,
+  getPublicResources,
   getSettings,
 } from "@/lib/queries";
 import { PROGRAMME_STATUS_LABELS } from "@/lib/types";
@@ -34,18 +38,25 @@ export async function generateMetadata({
   const prg = await getPublicProgramme(slug);
   if (!prg) return { title: "Programme Not Found" };
   const ogUrl = `/api/og?type=programme&slug=${encodeURIComponent(prg.slug)}`;
-  const description = prg.tagline || prg.description.slice(0, 160);
+  const fullTitle =
+    prg.slug === "lura" && prg.lura_profile?.full_title
+      ? prg.lura_profile.full_title
+      : prg.name;
+  const description =
+    prg.slug === "lura" && prg.lura_profile?.official_subtitle
+      ? prg.lura_profile.official_subtitle
+      : prg.tagline || prg.description.slice(0, 160);
   return {
-    title: prg.name,
+    title: fullTitle,
     description,
     openGraph: {
-      title: `${prg.name} | WE RISE VOICES`,
+      title: `${fullTitle} | WE RISE VOICES`,
       description,
-      images: [{ url: ogUrl, width: 1200, height: 630, alt: prg.name }],
+      images: [{ url: ogUrl, width: 1200, height: 630, alt: fullTitle }],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${prg.name} | WE RISE VOICES`,
+      title: `${fullTitle} | WE RISE VOICES`,
       description,
       images: [ogUrl],
     },
@@ -54,25 +65,53 @@ export async function generateMetadata({
 
 export default async function ProgrammeDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ preview?: string }>;
 }) {
-  const { slug } = await params;
-  const [settings, programme, allMedia, allPartners, lgaNames] = await Promise.all([
-    getSettings(),
-    getPublicProgramme(slug),
-    getPublicMedia(),
-    getPublicPartners(),
-    getLgaNames(),
-  ]);
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const wantsPreview = sp.preview === "1";
+  const session = wantsPreview ? await getSession() : null;
 
+  const [settings, publicProgramme, adminProgramme, allMedia, allPartners, allResources, lgaNames] =
+    await Promise.all([
+      getSettings(),
+      getPublicProgramme(slug),
+      session ? getProgrammeBySlugForAdmin(slug) : Promise.resolve(null),
+      getPublicMedia(),
+      getPublicPartners(),
+      getPublicResources(),
+      getLgaNames(),
+    ]);
+
+  const programme = publicProgramme ?? adminProgramme;
   if (!programme) notFound();
+  const isDraftPreview = !programme.is_published && Boolean(session);
   const siteImages = resolveSiteImages(settings);
 
   const relatedMedia = allMedia.filter(
     (m) => m.programme_id === programme.id || programme.media_ids.includes(m.id)
   );
   const relatedPartners = allPartners.filter((p) => programme.partner_ids.includes(p.id));
+
+  if (programme.slug === "lura" || programme.lura_profile) {
+    const luraResources = allResources.filter((r) =>
+      `${r.title} ${r.summary} ${r.category}`.toLowerCase().includes("lura")
+    );
+    return (
+      <PublicShell settings={settings}>
+        <LuraProgrammeView
+          programme={programme}
+          relatedMedia={relatedMedia}
+          relatedResources={luraResources}
+          defaultCover={siteImages.default_programme_cover}
+          defaultMediaThumb={siteImages.default_media_thumbnail}
+          isDraftPreview={isDraftPreview}
+        />
+      </PublicShell>
+    );
+  }
 
   return (
     <PublicShell settings={settings}>
