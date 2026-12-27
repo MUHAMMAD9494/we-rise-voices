@@ -320,13 +320,13 @@ export function LuraProgrammeView({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <nav
             aria-label="LURA programme sections"
-            className="flex items-center gap-1.5 overflow-x-auto py-3 no-scrollbar"
+            className="flex items-center gap-1.5 overflow-x-auto lg:flex-wrap lg:overflow-visible py-2.5 no-scrollbar"
           >
             {SECTION_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="shrink-0 rounded-full border border-[#0A2C56]/10 bg-[#F8FAFC] px-3 py-1 text-[11px] font-bold text-[#0A2C56] hover:border-teal-600/40 hover:bg-teal-50 hover:text-teal-800 transition-colors"
+                className="shrink-0 rounded-full border border-[#0A2C56]/10 bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-bold text-[#0A2C56] hover:border-teal-600/40 hover:bg-teal-50 hover:text-teal-800 transition-colors"
               >
                 {link.label}
               </a>
@@ -681,7 +681,7 @@ export function LuraProgrammeView({
             </div>
 
             <div className="rounded-2xl border border-[#0A2C56]/15 bg-[#061F3E]/5 p-5 text-xs sm:text-sm leading-relaxed text-[#061F3E]">
-              <strong>Scope Accuracy:</strong> {lura.geography_online_disclaimer}
+              {lura.geography_online_disclaimer}
             </div>
           </div>
 

@@ -178,7 +178,13 @@ export const programmeSchema = z.object({
   gallery: z.array(imageRef).max(24).transform((a) => a.filter(Boolean)),
   media_ids: z.array(trimmed(60)).max(40),
   activities: z
-    .array(z.object({ title: trimmed(200), date: dateish, description: trimmed(1000) }))
+    .array(
+      z.object({
+        title: trimmed(200),
+        date: z.union([dateish, z.null()]).transform((v) => v ?? null),
+        description: trimmed(1000),
+      })
+    )
     .max(50)
     .transform((a) => a.filter((x) => x.title)),
   partner_ids: z.array(trimmed(60)).max(40),

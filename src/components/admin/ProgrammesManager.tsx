@@ -126,7 +126,7 @@ export function ProgrammesManager({ programmes, partners, lgas, canWrite, onRefr
         .filter(Boolean)
         .map((line) => {
           const [title, ...rest] = line.split("|");
-          return { title: title.trim(), date: null, description: rest.join("|").trim() };
+          return { title: title.trim(), date: "", description: rest.join("|").trim() };
         });
 
       const lura_profile: LuraProgrammeContent | undefined = form.hasLuraProfile
